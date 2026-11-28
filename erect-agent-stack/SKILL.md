@@ -20,6 +20,31 @@ The dotfiles executable `erect-agent-stack` implements this Herdr workflow.
 Use it for routine launches and reuse; use native controls below for inspection
 and exceptional cases. tmux is only for explicitly requested legacy work.
 
+## herdr-core
+
+Project agents now run in herdr-core (`hc`), the runtime behind the Herdr
+desktop and phone apps (Peter, 2026-11-28); the TUI workflow below still applies
+inside a TUI session (`HERDR_ENV=1`). Inside an hc terminal
+(`HC_TERMINAL_SOCKET` is set) the same `erect-agent-stack` command:
+
+- reuses the project's live agent (an agent terminal whose folder is the
+  project; shells are not agents), refusing two and never relaunching a
+  blocked one;
+- otherwise applies the same launch rules (saved exact ID by default;
+  `--fresh`, `--continue` or `--resume` explicitly; never a guess) and starts
+  the agent in the project's Herdr app space: a new `AI` tab in the space for
+  that folder, or a new space with `AI` and `CLI` tabs. Without an app window
+  it uses `hc run --bg --no-parent`. The terminal is labeled `project`,
+  `backend` and `session`;
+- saves a resume's ID as the record's `requested_session_id` (and reports it
+  as `session_id` with `--json`); herdr-core reports no native ID, so the
+  record stays `unconfirmed`. `--note` only says the durable note is the delivery.
+
+`ERECT_BACKEND=hc` selects this path outside an hc terminal. Inspect with
+`hc ls`, `hc get T`, `hc read T` and `herdr-app ls`; never set `HERDR_ENV`
+or `HC_TERMINAL_SOCKET` by hand. Move an agent from the TUI with dotfiles
+`herdr-move-to-core` rather than relaunching it.
+
 ## CLI
 
 ```bash
