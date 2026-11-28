@@ -40,6 +40,13 @@ inside a TUI session (`HERDR_ENV=1`). Inside an hc terminal
   as `session_id` with `--json`); herdr-core reports no native ID, so the
   record stays `unconfirmed`. `--note` only says the durable note is the delivery.
 
+Either path refuses (exit 69) to launch while the project's agent is live on the
+other server, since that would resume a second copy of one conversation; from the
+TUI it also refuses when herdr-core cannot be asked. Codex always starts with
+`--no-daemon`, so a shared app-server cannot lend it another terminal's identity.
+Without an app window the agent gets fresh `herdr.space`/`herdr.tab` labels and
+`--keep`, so the app adopts it as a space when it next opens.
+
 `ERECT_BACKEND=hc` selects this path outside an hc terminal. Inspect with
 `hc ls`, `hc get T`, `hc read T` and `herdr-app ls`; never set `HERDR_ENV`
 or `HC_TERMINAL_SOCKET` by hand. Move an agent from the TUI with dotfiles
