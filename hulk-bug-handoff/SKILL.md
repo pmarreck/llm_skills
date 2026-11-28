@@ -1,0 +1,70 @@
+---
+name: hulk-bug-handoff
+description: Use when you find a bug outside your own project or change (a failing test, wrong output or broken tool you did not cause), when you are tempted to call a problem pre-existing or unrelated, when a bugfixN.diff file appears in your project root, or when a commit is refused because Hulk delivered bug fixes.
+---
+
+# Handing bugs to Hulk
+
+Review after: **2027-05-28**. Hulk's delivery and gate were new on 2026-11-28; past
+that date, check this against `~/Code/hulk/INTENT.md` and the dotfiles' `git-pending-fix-gate`.
+
+Hulk is the fleet's dedicated bug-fixing agent (`~/Code/hulk`). It exists so that no bug
+gets waved off as "pre-existing", "unrelated" or "not mine". There is no such thing as a
+bug that is nobody's problem.
+
+## Fix it or hand it off; never walk past it
+
+- The bug is in your project, or your change caused it: fix it yourself, test first.
+- Otherwise: pipe it to `hulk-smash` and carry on with your task. That takes a minute and
+  is the whole job. Do not leave it as a remark in your report.
+
+```sh
+hulk-smash <<'EOF'
+notify-session exits 0 but types nothing when the note path contains a space
+repro: notify-session t5 --wake "/tmp/a b/inbox/n.md"  ->  {"status":"submitted"}
+expected: the pointer in t5's prompt; actual: nothing arrives (hc read t5 shows an empty composer)
+seen in: llmsend 3f2a1c9, while testing the mail watcher
+EOF
+```
+
+The first line is the title. Give Hulk what it needs to reproduce without asking:
+the exact command, the actual output (paste it), what you expected, and the file and line
+or commit you saw it at. `hulk-smash` adds your project, branch, commit and host itself.
+Options: `--title`, `--priority high|urgent`, `--from NAME`, `--no-wake`. If the command is
+not on your PATH yet (your shell started before Hulk existed), use
+`~/Code/hulk/bin/hulk-smash`.
+
+## When Hulk sends a fix back
+
+Hulk fixes the bug in its own worktree and delivers it one of two ways:
+
+- **Direct:** your project had no live agent, a clean tree and an unmoved branch, so Hulk
+  fast-forwarded it. You will just see the commit.
+- **Pending:** a note `HULK FIX bugfixN: ...` arrives in your inbox, `bugfixN.diff` appears in
+  your project root, and the fix is recorded as `refs/hulk/pending/BRANCH/N`.
+
+To take a pending fix:
+
+```sh
+git cherry-pick refs/hulk/pending/BRANCH/N   # or: git am -3 bugfixN.diff
+./test                                        # the project's full suite
+```
+
+Then delete `bugfixN.diff` (`rm-safe`). Until the fix is in, the commit gate refuses
+commits on that branch. Deleting the file does not unblock it: git checks whether the fix
+is in the code (the fix commit, a patch-identical commit, or the commit you are making).
+Once git sees it, the gate retires the ref and moves the file to the Trash itself.
+
+If you disagree with a fix, or applied it with deliberate changes, tell Hulk why
+(`hulk-smash` or a note to `~/Code/hulk/inbox`) and commit once with
+`ALLOW_PENDING_BUGFIX='your reason'`. Never delete Hulk's ref to get past the gate: Hulk
+audits every fix, re-files dropped ones and reports them to Peter.
+
+## Common mistakes
+
+| Mistake | Instead |
+|---|---|
+| "This failure is pre-existing, unrelated to my change." | Fix it, or `hulk-smash` it, then continue. |
+| A bug report with no repro ("tests are flaky somewhere") | The command, its output, expected versus actual. |
+| Handing Hulk a bug in your own current change | Fix your own change; Hulk bounces those back. |
+| Deleting `bugfixN.diff` to unblock a commit | Apply the fix; the gate checks git, not the file. |
