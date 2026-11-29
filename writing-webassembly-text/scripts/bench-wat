@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Time a module under a benchmark probe in wasmtime and in Node (V8).
+#
+# usage: bench-wat MODULE.wat PROBE.wast [RUNS]
+#
+# The probe is a WAST script that imports the module's exports from "m" and
+# asserts on a result, so a wrong answer fails loudly instead of timing fast.
+# Each run prints wall-clock milliseconds, which include compilation (tens of
+# milliseconds); size the probe's workload to take a second or more. Compare
+# variants on the same machine, several runs each, and report the CPU.
+# Needs wasmtime, node and wasm-tools (for the Node runner).
+
+set -u
+[ $# -ge 2 ] || { echo 'usage: bench-wat MODULE.wat PROBE.wast [RUNS]' >&2; exit 2; }
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+module=$1 probe=$2 runs=${3:-3}
+export HOME=${HOME:-${TMPDIR:-/tmp}}
+work=$(mktemp -d "${TMPDIR:-/tmp}/bench-wat.XXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+{ cat "$module"; printf '\n(register "m")\n'; cat "$probe"; } > "$work/run.wast"
+
+ms() { echo $(( ($2 - $1) / 1000000 )); }
+for ((run = 1; run <= runs; run++)); do
+	t0=$(date +%s%N)
+	wasmtime wast "$work/run.wast" > "$work/w.out" 2>&1 && w=ok || w=FAIL
+	t1=$(date +%s%N)
+	node "$here/run-wast-node.mjs" "$work/run.wast" > "$work/n.out" 2>&1 && n=ok || n=FAIL
+	t2=$(date +%s%N)
+	printf 'run %d: wasmtime %6d ms %s | node %6d ms %s\n' "$run" "$(ms "$t0" "$t1")" "$w" "$(ms "$t1" "$t2")" "$n"
+	if [ "$w" = FAIL ] || [ "$n" = FAIL ]; then cat "$work/w.out" "$work/n.out" >&2; exit 1; fi
+done

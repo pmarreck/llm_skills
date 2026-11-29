@@ -1,0 +1,15 @@
+(module
+  (import "m" "map_put" (func $put (param i32 i32)))
+  (import "m" "map_get" (func $get (param i32) (result i32 i32)))
+  (import "m" "map_len" (func $len (result i32)))
+  ;; keys that share their low 16 bits defeat an unmixed "key mod capacity" hash
+  (func (export "collide") (result i32) (local $i i32) (local $f i32) (local $v i32)
+    (loop $l (call $put (i32.shl (local.get $i) (i32.const 16)) (local.get $i))
+      (br_if $l (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 30000))))
+    (if (i32.ne (call $len) (i32.const 30000)) (then (return (i32.const 1))))
+    (local.set $i (i32.const 0))
+    (loop $c (call $get (i32.shl (local.get $i) (i32.const 16))) (local.set $v) (local.set $f)
+      (if (i32.or (i32.ne (local.get $f) (i32.const 1)) (i32.ne (local.get $v) (local.get $i))) (then (return (i32.const 2))))
+      (br_if $c (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 30000))))
+    (i32.const 0)))
+(assert_return (invoke "collide") (i32.const 0))

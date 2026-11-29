@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing WebAssembly Text"
+  short_description: "Hand-write, test and tune WAT"
+  default_prompt: "Use $writing-webassembly-text to write, test or optimize this hand-written WAT."

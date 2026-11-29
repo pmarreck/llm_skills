@@ -1,0 +1,132 @@
+---
+name: writing-webassembly-text
+description: Use when hand-writing WebAssembly text (WAT, .wat files) or WAST test scripts directly, with a text-to-binary converter as the only build step. Covers WebAssembly 3.0 GC (struct, array, i31ref, casts), SIMD (v128, relaxed SIMD), wasm32 versus wasm64 (memory64), multiple memories, tail calls, exceptions, WASI preview 1 from bare WAT, linear-memory arenas and allocators, linked lists, red-black trees, hash tables, sorting, UTF-8 and UTF-16 processing, exact integer math (rationals, fixed-point decimals, rounding modes, 128-bit arithmetic), transcendentals, arm64 and amd64 lowering, and portability across wasmtime, V8 (Node, Chrome) and Safari. For compiling Rust or C to Wasm, WASI capabilities or embedding a runtime, use writing-webassembly.
+---
+
+# Writing WebAssembly text
+
+The WAT you write is the program. The only build step is the converter
+(`wasm-tools parse`), so correctness, portability and speed all come from the
+text itself, and from checking it the way this skill describes.
+
+Researched on **2026-11-29** with wasm-tools 1.263.0, wasmtime 50.0.1,
+Node 24.22 (V8 13.6), binaryen 133 and wabt 1.0.41 from nixpkgs. Every
+[example](examples/) is validated and then tested in both wasmtime and Node by
+`scripts/check-examples`, which this repository's CI runs.
+
+Review after: **2027-02-28**. Engine support moves monthly; re-verify the
+[platform table](references/platforms.md#feature-support) and update both dates.
+
+## Work in this order
+
+1. **Choose the target engines, then the feature set.** WebAssembly 3.0
+   (2025) added GC, memory64, multiple memories, tail calls, exceptions,
+   relaxed SIMD and typed function references, but engines differ: stable
+   Safari has no memory64 and V8 rejects wide arithmetic. Use only what every
+   target runs. See [platforms](references/platforms.md).
+2. **Write the layout before the code.** Put a memory map comment at the top
+   (which byte ranges hold what) and declare types, then functions. Most bugs
+   in hand-written modules are two pieces of code disagreeing about a layout.
+3. **Convert and validate with the targets' features**:
+   `wasm-tools parse m.wat -o m.wasm` and `wasm-tools validate -f FEATURES m.wat`.
+   The default feature set is everything at phase 4 or later, which is broader
+   than any browser. See [testing and tooling](references/testing-and-tooling.md).
+4. **Test behavior with WAST in every engine you can run.** Load the unchanged
+   module, then assert on its exports: `wasmtime wast` and
+   [`scripts/run-wast-node.mjs`](scripts/run-wast-node.mjs) (V8). Compute
+   expected values with an independent oracle, never by hand.
+5. **Measure before optimizing, on realistic input, in each engine.**
+   [`scripts/bench-wat`](scripts/bench-wat) times a module under a probe. Then
+   inspect the machine code for both arm64 and amd64 lowering. See
+   [performance](references/performance.md).
+
+## What goes wrong
+
+In this skill's evaluation, a strong model wrote 18 hand-written modules
+(GC structures, SIMD, UTF-8, rationals, rounding, arenas, hash tables,
+sorting, a red-black tree, a tail-calling VM, WASI, memory64) without any
+tools, and all of them passed independent tests in two engines. Logic and
+syntax were rarely the problem. The failures were elsewhere:
+
+- **Uncertainty and guessed commands.** The model hedged on forms it got right
+  (rec groups, `align=`, memory64 syntax) and wrote tool flags from memory.
+  The references below state the forms; the commands here are verified.
+- **Performance.** Correct code was 2 to 5 times slower than measured
+  alternatives, and one textbook technique was *slower* until restructured.
+  See [performance](references/performance.md).
+- **The test harness.** The author of this skill made four mistakes in test
+  scaffolding, all caught by validation or by an independent oracle: a probe
+  whose data a previous step overwrote, a negative base address with an
+  `offset=`, and two miscomputed expected values.
+
+The pitfalls below come from those runs and from the research. Each links
+to the details.
+
+| Pitfall | Rule |
+|---|---|
+| Operand order | Operands pop in push order: `(i32.sub a b)` is a - b. Swapping noncommutative operands validates and runs. [text format](references/text-format.md#operand-order-and-folding) |
+| Folding plus stack values | An instruction that takes an operand from the stack takes whatever its folded siblings pushed last: `(i64.add (local.get $s) (struct.get $t 0))` makes struct.get pop `$s`. Consume the stack value first. [text format](references/text-format.md#operand-order-and-folding) |
+| Addresses | Effective address = unsigned base + `offset=`, with no wraparound: a negative base traps even when base + offset is in range. The memory index precedes `offset=`/`align=`. [text format](references/text-format.md#memory-access) |
+| Shift counts | Taken modulo the width: `(i64.shl x (i64.const 64))` is x, not 0. [numerics](references/numerics.md#integer-semantics) |
+| Integer traps | `div_s`/`div_u`/`rem_*` trap on zero; `div_s` traps on INT_MIN / -1; `rem_s` does not. [numerics](references/numerics.md#integer-semantics) |
+| Type-use names | Parameter names in `(type $t (func (param $x i32)))` do not name a function's parameters; restate them in each `(func (type $t) (param $x i32) ...)`. [text format](references/text-format.md#functions-and-types) |
+| Final types | A bare `(type $t (struct ...))` is final; write `(sub ...)` to allow subtypes. Self-reference needs no `rec`; mutual recursion does. [GC](references/gc-and-references.md#types) |
+| `ref.func` | A function referenced by `ref.func` in code must be declared in an element segment (`(elem declare func $f)`), a table initializer or an export. [GC](references/gc-and-references.md#function-references) |
+| i31ref | Keeps 31 bits: `i31.get_s` sign-extends bit 30, and bit 31 is lost. [GC](references/gc-and-references.md#i31ref) |
+| Tail calls and handlers | A `return_call` inside `try_table` discards the frame and its handler; the exception escapes. [GC](references/gc-and-references.md#exceptions) |
+| Recursion depth | Engines allow roughly 20,000 to 150,000 frames, fewer in baseline tiers. Recurse only to a depth bounded by log(n). [platforms](references/platforms.md#limits) |
+| SIMD overflow | Narrow lane accumulators wrap silently; `i32x4.dot_i16x8_s` wraps at (-32768)^2 * 2. Flush or widen on a schedule. [SIMD](references/simd.md#accumulators-and-overflow) |
+| Memory growth | `memory.size` * 65536 wraps to 0 in i32 at 4 GiB; `memory.grow` returns -1 on failure; memory never shrinks. [memory](references/memory-and-data-structures.md#linear-memory) |
+| Floats | NaN payload and sign bits, and relaxed-SIMD results, differ across engines and CPUs; core Wasm has no FMA. [numerics](references/numerics.md#floating-point) |
+| JavaScript boundary | i64 crosses as BigInt; v128 cannot cross at all; multiple results arrive as an array. [platforms](references/platforms.md#the-javascript-boundary) |
+
+## Reference map
+
+Read only what the task needs.
+
+| Task | Read |
+|---|---|
+| Syntax: module fields, folding, blocks and branches, literals, memory access, data segments, names | [text-format.md](references/text-format.md) |
+| GC structs and arrays, casts, i31ref, function references, tail calls, exceptions | [gc-and-references.md](references/gc-and-references.md) |
+| v128 lanes, shuffles, reductions, accumulators, relaxed SIMD, SWAR | [simd.md](references/simd.md) |
+| Integer semantics, 128-bit math, rationals, fixed point, rounding modes, floats, transcendentals, integer-only math | [numerics.md](references/numerics.md) |
+| UTF-8 validation, UTF-16, ASCII fast paths, scanning, hex and base64, number formatting | [text-and-binary.md](references/text-and-binary.md) |
+| Memory layout, arenas, allocators, linked lists, trees, hash tables, sorting | [memory-and-data-structures.md](references/memory-and-data-structures.md) |
+| Standards, engine support, wasm32 versus wasm64, WASI, limits, the JavaScript boundary | [platforms.md](references/platforms.md) |
+| Engine tiers, measured results, arm64 and amd64 lowering, reading machine code | [performance.md](references/performance.md) |
+| Converters, validation, WAST patterns, the Node runner, fuzzing, debugging, profiling | [testing-and-tooling.md](references/testing-and-tooling.md) |
+
+## Examples
+
+Each module is tested by the files in `examples/tests/NAME/`.
+
+| Example | Demonstrates |
+|---|---|
+| [bytes.wat](examples/bytes.wat) | SIMD byte counting and sums with overflow-safe batching, exact `dot_i16x8_s`, hex encoding with swizzle and shuffle |
+| [utf.wat](examples/utf.wat) | UTF-8 validation by Unicode byte ranges with a gated 64-byte ASCII path; UTF-16 to UTF-8 with surrogate pairs |
+| [exact.wat](examples/exact.wat) | 128-bit multiply and divide from 32-bit limbs, binary GCD, overflow-free rational addition, seven rounding modes, decimal fixed point |
+| [fmt.wat](examples/fmt.wat) | i64 to decimal with a two-digit table, overflow-checked parsing, INT64_MIN |
+| [arena.wat](examples/arena.wat), [arena64.wat](examples/arena64.wat) | Bump allocation with wraparound checks for wasm32 and wasm64 |
+| [hashmap.wat](examples/hashmap.wat) | Robin Hood hashing with backward-shift deletion, murmur3 mixing, rehash with an overlapping `memory.copy` |
+| [sort.wat](examples/sort.wat) | Introsort: median of three, Hoare partition, bounded recursion, heapsort fallback |
+| [rbtree.wat](examples/rbtree.wat) | A conventional red-black tree with a sentinel node and a free list in linear memory |
+| [gc.wat](examples/gc.wat) | GC lists, arrays and trees without recursion, an anyref array split by `br_on_cast`, i31ref |
+| [vm.wat](examples/vm.wat) | Typed function-reference dispatch table, threaded code with `return_call_ref`, `try_table` |
+| [multi.wat](examples/multi.wat) | Two memories, 32-bit and 64-bit, and `memory.copy` between them |
+| [hello.wat](examples/hello.wat) | A WASI preview 1 command: `fd_write` iovecs, `args_sizes_get`, `proc_exit` |
+
+[`examples/bench/`](examples/bench/) holds the probes behind the measurements
+in [performance](references/performance.md).
+
+## Commands
+
+```bash
+wasm-tools parse m.wat -o m.wasm            # the build: keeps $names in a name section
+wasm-tools validate -f FEATURES m.wat       # validate for your targets' feature set
+wasm-tools print m.wasm                     # binary back to text
+wasmtime wast tests.wast                    # run assertions (wasmtime accepts .wat directly)
+node scripts/run-wast-node.mjs tests.wast   # the same assertions in V8
+wasmtime run m.wat ARGS                     # a WASI command
+scripts/check-examples                      # every example, both engines
+scripts/bench-wat m.wat probe.wast 3        # time a module under a probe, both engines
+```

@@ -1,0 +1,70 @@
+(module
+  (import "m" "memory" (memory 1))
+  (import "m" "sort_i32" (func $sort (param i32 i32)))
+  (global $base (mut i32) (i32.const 0))
+  ;; place the array in fresh pages past whatever the module already uses
+  (func $region (result i32)
+    (if (i32.eqz (global.get $base))
+      (then (global.set $base (i32.mul (memory.grow (i32.const 8)) (i32.const 65536)))))
+    (global.get $base))
+  ;; pattern 0 sorted, 1 reverse, 2 all equal, 3 sawtooth, 4 LCG pseudo-random, 5 extremes
+  (func $fill (param $p i32) (param $n i32) (param $pat i32) (local $i i32) (local $x i32) (local $v i32)
+    (local.set $x (i32.const 12345))
+    (block $done (loop $l
+      (br_if $done (i32.ge_u (local.get $i) (local.get $n)))
+      (local.set $x (i32.add (i32.mul (local.get $x) (i32.const 1103515245)) (i32.const 12345)))
+      (block $set
+        (block $b5 (block $b4 (block $b3 (block $b2 (block $b1 (block $b0
+          (br_table $b0 $b1 $b2 $b3 $b4 $b5 (local.get $pat)))
+          (local.set $v (i32.sub (local.get $i) (i32.const 50000))) (br $set))          ;; 0 sorted
+          (local.set $v (i32.sub (local.get $n) (local.get $i))) (br $set))             ;; 1 reverse
+          (local.set $v (i32.const -7)) (br $set))                                     ;; 2 all equal
+          (local.set $v (i32.rem_u (local.get $i) (i32.const 7))) (br $set))            ;; 3 sawtooth
+          (local.set $v (local.get $x)) (br $set))                                     ;; 4 pseudo-random
+        (local.set $v (select (i32.const 0x7FFFFFFF) (i32.const 0x80000000)            ;; 5 extremes
+                              (i32.and (local.get $i) (i32.const 1)))))
+      (i32.store (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2))) (local.get $v))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br $l))))
+  (func $sum (param $p i32) (param $n i32) (result i64) (local $i i32) (local $s i64)
+    (block $d (loop $l (br_if $d (i32.ge_u (local.get $i) (local.get $n)))
+      (local.set $s (i64.add (local.get $s) (i64.extend_i32_s (i32.load (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $l)))
+    (local.get $s))
+  (func $xor (param $p i32) (param $n i32) (result i32) (local $i i32) (local $s i32)
+    (block $d (loop $l (br_if $d (i32.ge_u (local.get $i) (local.get $n)))
+      (local.set $s (i32.xor (local.get $s) (i32.mul (i32.load (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))) (i32.const 0x9E3779B1))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $l)))
+    (local.get $s))
+  (func $sorted (param $p i32) (param $n i32) (result i32) (local $i i32)
+    (local.set $i (i32.const 1))
+    (block $d (loop $l (br_if $d (i32.ge_u (local.get $i) (local.get $n)))
+      (if (i32.gt_s (i32.load (i32.add (local.get $p) (i32.shl (i32.sub (local.get $i) (i32.const 1)) (i32.const 2))))
+                    (i32.load (i32.add (local.get $p) (i32.shl (local.get $i) (i32.const 2)))))
+        (then (return (i32.const 0))))
+      (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $l)))
+    (i32.const 1))
+  ;; 0 = pass, 1 = not sorted, 2 = elements changed
+  (func $run (param $n i32) (param $pat i32) (result i32) (local $p i32) (local $s i64) (local $x i32)
+    (local.set $p (call $region))
+    (call $fill (local.get $p) (local.get $n) (local.get $pat))
+    (local.set $s (call $sum (local.get $p) (local.get $n)))
+    (local.set $x (call $xor (local.get $p) (local.get $n)))
+    (call $sort (local.get $p) (local.get $n))
+    (if (i32.eqz (call $sorted (local.get $p) (local.get $n))) (then (return (i32.const 1))))
+    (if (i64.ne (local.get $s) (call $sum (local.get $p) (local.get $n))) (then (return (i32.const 2))))
+    (if (i32.ne (local.get $x) (call $xor (local.get $p) (local.get $n))) (then (return (i32.const 2))))
+    (i32.const 0))
+  (func (export "run") (param i32 i32) (result i32) (call $run (local.get 0) (local.get 1))))
+(assert_return (invoke "run" (i32.const 0) (i32.const 4)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 1) (i32.const 4)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 2) (i32.const 1)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 7) (i32.const 5)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 33) (i32.const 4)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 1000) (i32.const 4)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 1000) (i32.const 5)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 100000) (i32.const 0)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 100000) (i32.const 1)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 100000) (i32.const 2)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 100000) (i32.const 3)) (i32.const 0))
+(assert_return (invoke "run" (i32.const 100000) (i32.const 4)) (i32.const 0))

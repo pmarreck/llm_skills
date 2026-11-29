@@ -118,6 +118,17 @@
 					# sorry and nonstandard axioms: a Lean update that breaks a worked
 					# example or its lemma names turns CI red.
 					writing-lean-examples = import ./writing-lean/examples/checks.nix { inherit pkgs; };
+
+					# The writing-webassembly-text examples: hand-written WAT modules
+					# validated, then tested in two engines, wasmtime and Node's V8,
+					# so a feature one engine lacks turns CI red instead of shipping.
+					writing-webassembly-text-examples = pkgs.runCommand "writing-webassembly-text-examples"
+						{ nativeBuildInputs = [ pkgs.bash pkgs.coreutils pkgs.diffutils pkgs.wasm-tools pkgs.wasmtime pkgs.nodejs ]; }
+						''
+							export HOME="$TMPDIR" # wasmtime writes its compilation cache under HOME
+							bash ${./writing-webassembly-text/scripts}/check-examples ${./writing-webassembly-text/examples}
+							touch "$out"
+						'';
 				}
 				# The writing-webassembly examples (WAT and WAST, a WASI sandbox, and
 				# the WASI temp_dir trap), built and run under wasmtime offline.

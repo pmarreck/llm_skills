@@ -21,3 +21,8 @@ checks.x86_64-linux.writing-lean-examples
 checks.x86_64-linux.writing-webassembly-wat
 checks.x86_64-linux.writing-webassembly-wasi-sandbox
 checks.x86_64-linux.writing-webassembly-wasi-temp-dir
+
+# The writing-webassembly-text examples: hand-written WAT modules validated,
+# then tested in wasmtime and in Node's V8, so a feature one engine lacks
+# fails CI.
+checks.x86_64-linux.writing-webassembly-text-examples

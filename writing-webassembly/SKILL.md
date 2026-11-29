@@ -79,6 +79,10 @@ shows the panic and the fix side by side.
 
 ## WAT essentials
 
+For hand-writing WAT beyond these essentials (GC, SIMD, exact numerics,
+data structures, performance tuning and engine portability), use
+[writing-webassembly-text](../writing-webassembly-text/SKILL.md).
+
 - Instructions pop operands in push order: the left operand goes first.
   Negation is `i32.const 0`, then the value, then `i32.sub`; the reverse
   order computes `value - 0` and keeps the sign. The folded form

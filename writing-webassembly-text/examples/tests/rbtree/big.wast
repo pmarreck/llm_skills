@@ -1,0 +1,18 @@
+(module
+  (import "m" "rb_insert" (func $ins (param i32)))
+  (import "m" "rb_delete" (func $del (param i32) (result i32)))
+  (import "m" "rb_size" (func $size (result i32)))
+  (import "m" "rb_check" (func $check (result i32)))
+  (func (export "big") (result i32) (local $i i32) (local $bh i32)
+    (loop $a (call $ins (local.get $i))
+      (br_if $a (i32.lt_s (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 200000))))
+    (if (i32.ne (call $size) (i32.const 200000)) (then (return (i32.const 1))))
+    (local.set $bh (call $check))
+    ;; 200000 nodes: black height between 9 and 18
+    (if (i32.or (i32.lt_s (local.get $bh) (i32.const 9)) (i32.gt_s (local.get $bh) (i32.const 18))) (then (return (i32.const 2))))
+    (local.set $i (i32.const 0))
+    (loop $d (if (i32.ne (call $del (local.get $i)) (i32.const 1)) (then (return (i32.const 3))))
+      (br_if $d (i32.lt_s (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 200000))))
+    (if (i32.ne (call $size) (i32.const 0)) (then (return (i32.const 4))))
+    (i32.const 0)))
+(assert_return (invoke "big") (i32.const 0))

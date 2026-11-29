@@ -117,6 +117,13 @@ else
 	failures=$((failures + 1))
 fi
 
+if "$ROOT/tests/cli/test_writing_webassembly_text_skill"; then
+	printf 'PASS: writing-webassembly-text skill contract\n'
+else
+	printf 'FAIL: writing-webassembly-text skill contract\n' >&2
+	failures=$((failures + 1))
+fi
+
 if "$ROOT/tests/cli/test_writing_zig_skill"; then
 	printf 'PASS: writing-zig skill contract\n'
 else

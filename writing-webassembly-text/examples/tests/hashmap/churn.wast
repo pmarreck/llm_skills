@@ -1,0 +1,15 @@
+(module
+  (import "m" "map_put" (func $put (param i32 i32)))
+  (import "m" "map_get" (func $get (param i32) (result i32 i32)))
+  (import "m" "map_del" (func $del (param i32) (result i32)))
+  (import "m" "map_len" (func $len (result i32)))
+  ;; one live key at a time, 300000 distinct keys: tombstones must not accumulate forever
+  (func (export "churn") (result i32) (local $i i32) (local $f i32) (local $v i32)
+    (loop $l (call $put (local.get $i) (local.get $i))
+      (if (i32.ne (call $del (local.get $i)) (i32.const 1)) (then (return (i32.const 1))))
+      (br_if $l (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 300000))))
+    (if (i32.ne (call $len) (i32.const 0)) (then (return (i32.const 2))))
+    (call $get (i32.const 123)) (local.set $v) (local.set $f)
+    (if (local.get $f) (then (return (i32.const 3))))
+    (i32.const 0)))
+(assert_return (invoke "churn") (i32.const 0))

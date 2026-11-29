@@ -1,0 +1,10 @@
+(module
+  (import "m" "memory" (memory 1))
+  (import "m" "count_byte" (func $c (param i32 i32 i32) (result i32)))
+  (func (export "bench") (result i32) (local $i i32) (local $s i32)
+    (drop (memory.grow (i32.const 17)))
+    (memory.fill (i32.const 65536) (i32.const 7) (i32.const 1048576))
+    (loop $l (local.set $s (i32.add (local.get $s) (call $c (i32.const 65537) (i32.const 1048000) (i32.const 7))))
+      (br_if $l (i32.lt_u (local.tee $i (i32.add (local.get $i) (i32.const 1))) (i32.const 30000))))
+    (local.get $s)))
+(assert_return (invoke "bench") (i32.const 1375228928))
