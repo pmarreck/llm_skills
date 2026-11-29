@@ -53,10 +53,19 @@ byte, which catch vector paths that skip the block containing the error.
   `(i64.and (i64.load p) (i64.const 0x8080808080808080))`. On long ASCII runs
   the 64-byte form was 5.5 times faster than the 8-byte one (measured
   2026-11-29), but on text that alternates ASCII and accented letters every
-  failed vector test is wasted. utf.wat therefore enters the vector path only
-  at an ASCII byte and skips vector tests for 16 bytes after a failure.
-  Without that gate it was 50 to 90 percent slower than the scalar version on
-  such text.
+  failed vector test is wasted. utf.wat therefore tests 64 bytes, then 16,
+  then steps bytewise; enters the vector path only at an ASCII byte; and skips
+  vector tests for 16 bytes after a failure. Without that gate it was 50 to 90
+  percent slower than the scalar version on alternating text, and without the
+  16-byte level it was 2.3 times slower on English-like text with one
+  two-byte sequence per 100 bytes. Benchmark at least four inputs: pure ASCII,
+  English-like text with sparse non-ASCII (the common case), alternating
+  ASCII and non-ASCII, and all non-Latin text
+  ([`examples/bench/`](../examples/bench/) has all four).
+- **Multi-byte sequences.** Check two-byte leads first, then give three- and
+  four-byte sequences one branch each with fixed lengths, choosing the second
+  byte's bounds with `select`. That was 30 percent faster on all-CJK text than
+  one shared classifier that set a length variable and branched on it again.
 - **Full SIMD validation.** The Keiser and Lemire algorithm ("Validating UTF-8
   in less than one instruction per byte", 2021) classifies each byte from
   three nibble lookups (`i8x16.swizzle` with nibble indexes, so swizzle's

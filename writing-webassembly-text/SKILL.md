@@ -42,7 +42,7 @@ Review after: **2027-02-28**. Engine support moves monthly; re-verify the
 
 ## What goes wrong
 
-In this skill's evaluation, a strong model wrote 18 hand-written modules
+In this skill's evaluation, a strong model wrote 16 hand-written modules
 (GC structures, SIMD, UTF-8, rationals, rounding, arenas, hash tables,
 sorting, a red-black tree, a tail-calling VM, WASI, memory64) without any
 tools, and all of them passed independent tests in two engines. Logic and
@@ -58,6 +58,16 @@ syntax were rarely the problem. The failures were elsewhere:
   scaffolding, all caught by validation or by an independent oracle: a probe
   whose data a previous step overwrote, a negative base address with an
   `offset=`, and two miscomputed expected values.
+
+With this skill (and its examples hidden), the same model wrote byte
+counting, byte search, UTF-8 validation, a hash map and a sort without tools.
+Every test passed and its notes used only verified commands. Across seven
+benchmarks in two engines, its code was 1.1 to 4 times faster than the
+no-skill versions in 10 of 14 cases and equal within noise in 2. The other 2
+were one workload: its UTF-8 validator dropped the 16-byte step and was 2.2
+times slower than the no-skill version on English-like text, an input no
+benchmark covered then. The skill now says to keep that step and to benchmark
+that input.
 
 The pitfalls below come from those runs and from the research. Each links
 to the details.
@@ -106,6 +116,7 @@ Each module is tested by the files in `examples/tests/NAME/`.
 | [utf.wat](examples/utf.wat) | UTF-8 validation by Unicode byte ranges with a gated 64-byte ASCII path; UTF-16 to UTF-8 with surrogate pairs |
 | [exact.wat](examples/exact.wat) | 128-bit multiply and divide from 32-bit limbs, binary GCD, overflow-free rational addition, seven rounding modes, decimal fixed point |
 | [fmt.wat](examples/fmt.wat) | i64 to decimal with a two-digit table, overflow-checked parsing, INT64_MIN |
+| [exp.wat](examples/exp.wat) | f64 exp within 1 ulp from + - * / only: Cody-Waite reduction, a rational correction, exact scaling into subnormals; tested against an exact BigInt oracle |
 | [arena.wat](examples/arena.wat), [arena64.wat](examples/arena64.wat) | Bump allocation with wraparound checks for wasm32 and wasm64 |
 | [hashmap.wat](examples/hashmap.wat) | Robin Hood hashing with backward-shift deletion, murmur3 mixing, rehash with an overlapping `memory.copy` |
 | [sort.wat](examples/sort.wat) | Introsort: median of three, Hoare partition, bounded recursion, heapsort fallback |

@@ -162,6 +162,8 @@ VM dispatch in [vm.wat](../examples/vm.wat) show working layouts.
 (i32.store8 ...) (i32.store16 ...) (i64.store32 ...)  ;; stores keep the low bits
 ```
 
+- `offset=` is an unsigned immediate: `offset=-4` does not parse. Subtract in the
+  address operand instead.
 - **Effective address** = the address operand read as unsigned, plus the
   `offset=` immediate, computed without wraparound (33 bits for a 32-bit
   memory). So `(i32.load offset=2500 (i32.const -10))` reads address

@@ -211,6 +211,10 @@ series of the same degree), then reconstruct.
   exp(x) = 2^k exp(r), building 2^k by writing k + 1023 into the exponent
   bits. Use a two-part ln2 (Cody-Waite): ln2hi has trailing zero bits, so
   k*ln2hi is exact and r = (x - k*ln2hi) - k*ln2lo loses nothing without FMA.
+  [exp.wat](../examples/exp.wat) is fdlibm's version (five coefficients and
+  a rational correction, no table): within 1 ulp everywhere tested, correctly
+  rounded on 90.2% of 20,000 random inputs, and bit-identical to V8's
+  `Math.exp` (also an fdlibm port) on 200,000 inputs.
   Table-driven variants split further (2^(k/N) from a table of N = 128 entries,
   Tang's method), as musl and Arm's optimized-routines do, reaching about
   0.51 ulp.
@@ -254,6 +258,16 @@ many inputs, including the edges (0, -0, subnormals, the overflow and
 underflow thresholds, huge arguments, NaN, infinities), and assert an ulp
 bound with integer arithmetic on the bit patterns: for finite positive
 doubles, adjacent values differ by 1 in `i64.reinterpret_f64`.
+
+A tolerance test certifies accuracy, not transcription. In exp.wat, zeroing the
+lowest 8 to 12 bits of the P3, P5 or ln2lo constants changed none of 200,000
+results, so those errors are harmless and no test can or should see them. The
+same change to P1 (its lowest 8 bits) moved 5.9% of results by one ulp and
+still passed the 1-ulp bound. To catch errors like that, also compare exact
+bits against an independent implementation of the same algorithm (here V8's
+fdlibm port, checked against the oracle when the vectors are generated), as
+[exp's generator](../examples/tests/exp/generate-vectors.mjs) does, or
+compare each constant's bits with its source text.
 
 ## Integer-only math
 

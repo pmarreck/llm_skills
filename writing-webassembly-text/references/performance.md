@@ -26,7 +26,8 @@ here was measured on arm64; arm64 claims come from the engines' source.
 ## Measured results
 
 x86-64, wasmtime 50.0.1 (Cranelift) and Node 24.22 (V8 13.6), 2026-11-29.
-Times include compilation (tens of milliseconds).
+Times include compilation (tens of milliseconds); each is one run or the
+minimum of three, and runs varied by up to 8 percent.
 
 | Workload | Variant | wasmtime | V8 |
 |---|---|---|---|
@@ -37,9 +38,14 @@ Times include compilation (tens of milliseconds).
 | Validate UTF-8, 10 GB ASCII | 8-byte SWAR test | 1000 ms | 1100 ms |
 | | 16-byte v128 test | 300 ms | 465 ms |
 | | 64-byte v128 test (4 loads ORed) | **180 ms** | **235 ms** |
+| Validate UTF-8, 3 GB English-like (one two-byte sequence per 100 bytes) | 8-byte SWAR | 667 ms | 677 ms |
+| | 64-byte v128 test, then bytewise | 1226 ms | 1247 ms |
+| | 64-byte, then 16-byte, then bytewise | **540 ms** | **561 ms** |
 | Validate UTF-8, 3 GB alternating "aé" | 8-byte SWAR (tests at every position) | 2610 ms | 2500 ms |
 | | 64-byte v128, retried at every ASCII byte | 3920 ms | 4800 ms |
-| | 64-byte v128, not retried for 16 bytes after a failure | 2740 ms | 2700 ms |
+| | 64 then 16, not retried for 16 bytes after a failure | 2500 ms | 2690 ms |
+| Validate UTF-8, 3 GB of three-byte CJK | one classifier that sets a length variable | 2600 ms | 2640 ms |
+| | one branch per sequence length, `select` for bounds | **1840 ms** | **1880 ms** |
 | Sort 5 x 1M random i32 | heapsort | 545 ms | 605 ms |
 | | introsort | **405 ms** | **420 ms** |
 | 1M random inserts + 1M deletes, red-black tree | left-leaning, GC structs | 2330 ms | 3070 ms |
@@ -55,6 +61,10 @@ What they teach:
   first version was already faster in V8.
 - **A failed vector test is expensive** (load, and, reduction, branch).
   Gate fast paths on the data, and back off after a miss.
+- **Benchmark the common case, not only the extremes.** A validator tuned on
+  pure ASCII and on alternating text dropped its 16-byte level; on English-like
+  text with one accented letter per 100 bytes it was 2.3 times slower than with
+  it and 1.8 times slower than plain SWAR. No benchmark had covered that input.
 - **Algorithm and layout beat micro-tuning.** The red-black result mixes two
   effects (left-leaning deletes rotate far more, and GC links are checked
   loads) and was the largest win measured.

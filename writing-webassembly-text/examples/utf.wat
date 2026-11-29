@@ -2,14 +2,18 @@
 ;;
 ;; Techniques shown:
 ;; - An ASCII fast path that tests 64 bytes per step (four loads ORed, one
-;;   v128.any_true), entered only on an ASCII byte and not retried for 16 bytes
-;;   after a failed test. Measured on x86-64 (2026-11-29, wasmtime 50 and
-;;   V8 13.6): 5.5x faster than an 8-byte SWAR loop on ASCII, but 5% slower on
-;;   alternating ASCII and two-byte text and 11% slower on all-CJK text. Without
-;;   the retry gate it was 50-90% slower on the alternating text: a failed
-;;   vector test costs far more than a failed scalar one. Vector code pays off
-;;   only where the data has long runs it can skip; measure on realistic input.
-;; - Two-byte sequences checked before the general classifier.
+;;   v128.any_true), then 16, entered only on an ASCII byte and not retried for
+;;   16 bytes after a failed test. Measured on x86-64 (2026-11-29, wasmtime 50
+;;   and V8 13.6) against an 8-byte SWAR loop: 6x faster on ASCII, 1.2x on
+;;   English-like text (one two-byte sequence per 100 bytes), about equal on
+;;   alternating ASCII and two-byte text. Without the retry gate it was 50-90%
+;;   slower on the alternating text, and without the 16-byte step 2.3x slower on
+;;   the English-like text: a failed vector test costs far more than a failed
+;;   scalar one, and after a 64-byte miss the 16-byte step skips the clean part
+;;   of the group. Measure on realistic input, not only the extremes.
+;; - Two-byte sequences checked first, then one branch per sequence length,
+;;   with select choosing the second byte's bounds: 30% faster on all-CJK text
+;;   than one shared classifier with a length variable.
 ;; - Exact well-formedness from the Unicode Standard's table of byte ranges
 ;;   (Table 3-7): the second byte's legal range depends on the lead byte, which
 ;;   rejects overlong forms, surrogates and code points above U+10FFFF without
@@ -22,7 +26,7 @@
   (memory (export "memory") 1)
 
   (func (export "utf8_valid") (param $ptr i32) (param $len i32) (result i32)
-    (local $end i32) (local $b i32) (local $need i32) (local $lo i32) (local $hi i32) (local $retry i32)
+    (local $end i32) (local $b i32) (local $lo i32) (local $hi i32) (local $retry i32)
     (local.set $end (i32.add (local.get $ptr) (local.get $len)))
     (local.set $retry (local.get $ptr))
     (loop $next
@@ -63,39 +67,37 @@
             (then (return (i32.const 0))))
           (local.set $ptr (i32.add (local.get $ptr) (i32.const 2)))
           (br $next)))
-      ;; Three- and four-byte sequences: the second byte's legal range depends
-      ;; on the lead byte (Unicode Table 3-7).
-      (local.set $lo (i32.const 0x80))
-      (local.set $hi (i32.const 0xBF))
-      (block $classified
-        (if (i32.le_u (i32.sub (local.get $b) (i32.const 0xE0)) (i32.const 0x0F))  ;; E0..EF
-          (then
-            (local.set $need (i32.const 2))
-            (if (i32.eq (local.get $b) (i32.const 0xE0)) (then (local.set $lo (i32.const 0xA0))))  ;; no overlongs
-            (if (i32.eq (local.get $b) (i32.const 0xED)) (then (local.set $hi (i32.const 0x9F))))  ;; no surrogates
-            (br $classified)))
-        (if (i32.le_u (i32.sub (local.get $b) (i32.const 0xF0)) (i32.const 0x04))  ;; F0..F4
-          (then
-            (local.set $need (i32.const 3))
-            (if (i32.eq (local.get $b) (i32.const 0xF0)) (then (local.set $lo (i32.const 0x90))))  ;; no overlongs
-            (if (i32.eq (local.get $b) (i32.const 0xF4)) (then (local.set $hi (i32.const 0x8F))))  ;; <= U+10FFFF
-            (br $classified)))
-        ;; 80..C1 (stray continuation or overlong lead) and F5..FF.
-        (return (i32.const 0)))
-      ;; The whole sequence must lie inside [ptr, end).
-      (if (i32.gt_u (local.get $need) (i32.sub (i32.sub (local.get $end) (local.get $ptr)) (i32.const 1)))
-        (then (return (i32.const 0))))
-      (if (i32.gt_u (i32.sub (i32.load8_u offset=1 (local.get $ptr)) (local.get $lo))
-                    (i32.sub (local.get $hi) (local.get $lo)))
-        (then (return (i32.const 0))))
-      ;; Remaining continuation bytes: 80..BF, i.e. top two bits 10.
-      (if (i32.ne (i32.and (i32.load8_u offset=2 (local.get $ptr)) (i32.const 0xC0)) (i32.const 0x80))
-        (then (return (i32.const 0))))
-      (if (i32.eq (local.get $need) (i32.const 3))
-        (then (if (i32.ne (i32.and (i32.load8_u offset=3 (local.get $ptr)) (i32.const 0xC0)) (i32.const 0x80))
-          (then (return (i32.const 0))))))
-      (local.set $ptr (i32.add (local.get $ptr) (i32.add (local.get $need) (i32.const 1))))
-      (br $next))
+      ;; Three- and four-byte sequences, one branch per length. The second
+      ;; byte's legal range depends on the lead byte (Unicode Table 3-7), and
+      ;; select picks the bounds without a branch.
+      (if (i32.le_u (i32.sub (local.get $b) (i32.const 0xE0)) (i32.const 0x0F))   ;; E0..EF
+        (then
+          (if (i32.lt_u (i32.sub (local.get $end) (local.get $ptr)) (i32.const 3)) (then (return (i32.const 0))))
+          (local.set $lo (select (i32.const 0xA0) (i32.const 0x80) (i32.eq (local.get $b) (i32.const 0xE0))))  ;; no overlongs
+          (local.set $hi (select (i32.const 0x9F) (i32.const 0xBF) (i32.eq (local.get $b) (i32.const 0xED))))  ;; no surrogates
+          (if (i32.gt_u (i32.sub (i32.load8_u offset=1 (local.get $ptr)) (local.get $lo))
+                        (i32.sub (local.get $hi) (local.get $lo)))
+            (then (return (i32.const 0))))
+          (if (i32.ne (i32.and (i32.load8_u offset=2 (local.get $ptr)) (i32.const 0xC0)) (i32.const 0x80))
+            (then (return (i32.const 0))))
+          (local.set $ptr (i32.add (local.get $ptr) (i32.const 3)))
+          (br $next)))
+      (if (i32.le_u (i32.sub (local.get $b) (i32.const 0xF0)) (i32.const 0x04))   ;; F0..F4
+        (then
+          (if (i32.lt_u (i32.sub (local.get $end) (local.get $ptr)) (i32.const 4)) (then (return (i32.const 0))))
+          (local.set $lo (select (i32.const 0x90) (i32.const 0x80) (i32.eq (local.get $b) (i32.const 0xF0))))  ;; no overlongs
+          (local.set $hi (select (i32.const 0x8F) (i32.const 0xBF) (i32.eq (local.get $b) (i32.const 0xF4))))  ;; <= U+10FFFF
+          (if (i32.gt_u (i32.sub (i32.load8_u offset=1 (local.get $ptr)) (local.get $lo))
+                        (i32.sub (local.get $hi) (local.get $lo)))
+            (then (return (i32.const 0))))
+          (if (i32.ne (i32.and (i32.load8_u offset=2 (local.get $ptr)) (i32.const 0xC0)) (i32.const 0x80))
+            (then (return (i32.const 0))))
+          (if (i32.ne (i32.and (i32.load8_u offset=3 (local.get $ptr)) (i32.const 0xC0)) (i32.const 0x80))
+            (then (return (i32.const 0))))
+          (local.set $ptr (i32.add (local.get $ptr) (i32.const 4)))
+          (br $next)))
+      ;; 80..C1 (a stray continuation or an overlong lead) and F5..FF.
+      (return (i32.const 0)))
     (unreachable))  ;; the loop only exits by return
 
   (func (export "utf16_to_utf8") (param $src i32) (param $units i32) (param $dst i32) (result i32)

@@ -27,8 +27,9 @@ A `v128` has no type of its own; each instruction picks a shape: `i8x16`,
 (i32x4.replace_lane 1 (local.get $v) (local.get $x))
 ```
 
-Lane immediates must be constants. Use the load and store forms that touch
-exactly the bytes you mean (`load*_zero`, `store*_lane`) at buffer edges.
+Lane immediates must be constants, and they come after any memory immediates:
+`(v128.store64_lane offset=8 align=1 0 (local.get $p) (local.get $v))`. Use the
+load and store forms that touch exactly the bytes you mean (`load*_zero`, `store*_lane`) at buffer edges.
 
 ## Arithmetic
 
@@ -118,7 +119,11 @@ tail (< 16 bytes)       scalar, or load*_zero / an overlapping final load
   loop, or when the input is at least 16 bytes long, one final overlapping
   load at `end - 16` whose already-counted lanes you mask off.
 - Test several blocks at once: OR four loads and run one `any_true` for "is
-  this 64-byte group plain ASCII", then drill down on a hit.
+  this 64-byte group plain ASCII". When the test can fail (validation,
+  search), keep the 16-byte level after it: a failed 64-byte test then skips
+  the clean 16-byte blocks before the hit instead of stepping bytewise through
+  up to 63 bytes. Dropping that level made a UTF-8 validator 2.3 times slower
+  on English-like text (one accented letter per 100 bytes).
 - A failed vector test costs far more than a failed scalar one. Enter vector
   paths when the data is likely to have long runs, and back off after a
   failure; see the measurements on mixed text in
