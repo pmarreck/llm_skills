@@ -66,6 +66,10 @@ Runners:
   the same `-W` flags as `wasmtime run`. Its `assert_trap` matches the message
   as a substring, so `""` accepts any trap. It provides the `spectest` host
   module (`print_i32` and friends) for printf-style debugging.
+  **It does not fail when a bare `(invoke ...)` traps** (wasmtime 50.0.1,
+  checked 2026-11-29): a trapping setup step passes silently. Write setup
+  calls as `assert_return` or `assert_trap`, or also run the script in the
+  Node runner, which reports the trap.
 - [`scripts/run-wast-node.mjs`](../scripts/run-wast-node.mjs) executes the
   same scripts in V8. It converts with `wasm-tools json-from-wast`, accepts any
   trap for `assert_trap` (V8's messages differ from the spec's), and reports a
@@ -112,8 +116,42 @@ These rules come from mistakes made while writing this skill's tests.
    early, flip a rounding mode) and confirm the suite goes red. A suite that
    passes a broken module proves nothing, and harness bugs (a script reading
    the wrong path, a runner treating a crash as a skip) show up exactly here.
-8. **Use deterministic inputs:** a seeded linear congruential generator in
-   the probe, not the clock.
+. **Check that each fast path fires.** A vector path that never succeeds
+   still returns correct results, so no functional test notices. One
+   skill-guided validator dropped the `v128.and` with 0x80 from its ASCII test
+   (`any_true` of raw text is true for any nonzero byte): every test passed
+   and it ran 58 times slower on ASCII. Add a fuel budget (below).
+
+## Cost budgets with fuel
+
+Wasmtime fuel makes cost a deterministic, machine-independent number, so a
+test can assert it:
+
+```bash
+wasmtime wast -W fuel=120000 run.wast   # traps "all fuel consumed" past the budget
+```
+
+- **Cost model** (wasmtime 50, measured): about one unit per operator (a
+  1,000-iteration loop of 7 operators cost 6,995); `memory.fill` and
+  `memory.copy` cost 1 up to 128 bytes and then about one per byte (4,096
+  bytes cost 4,102). Fuel in `wasmtime wast` is cumulative over the whole
+  script, module instantiation and setup included.
+- **Calibrate by bisection:** the smallest N for which
+  `wasmtime wast -W fuel=N` passes is the exact cost. Set the budget 15 to 30
+  percent above it; since fuel is deterministic, it changes only when the code
+  does.
+- **Choose inputs that separate the structures:** for 64 KiB of ASCII the
+  example validator costs 92,208 (65,542 of it the fill), an 8-byte SWAR loop
+  about 246,000 and a bytewise loop about 1,577,000.
+- **Fuel counts instructions, not their cost.** On English-like text a SWAR
+  validator used fewer instructions than the vector one (315,938 against
+  344,163) yet ran 21 to 24 percent longer. Budgets catch structural regressions
+  (a dead fast path, a missing loop level, quadratic growth); speed still needs
+  timing in both engines.
+- `scripts/check-examples` runs any test whose first line is
+  `;; fuel-budget: N` a third time under that budget;
+  [utf](../examples/tests/utf/) and [bytes](../examples/tests/bytes/) have
+  examples. Node has no fuel.
 
 ## Differential testing and fuzzing
 

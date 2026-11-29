@@ -6,6 +6,10 @@
 # For examples/NAME.wat the tests live in examples/tests/NAME/:
 # - each *.wast file holds assertions (and probe modules) that run after the
 #   unchanged example module, which is registered under the import name "m";
+# - a *.wast file whose first line is `;; fuel-budget: N` also runs under
+#   `wasmtime wast -W fuel=N`: a deterministic cost check (fuel counts
+#   instructions) that fails when a fast path stops firing. The budget covers
+#   the whole script, setup included. Node has no fuel, so only wasmtime;
 # - a WASI command instead has `args`, `stdout` and `status` files, checked
 #   with `wasmtime run`.
 # An example without tests is a failure. Needs wasm-tools, wasmtime and node.
@@ -37,6 +41,10 @@ for module in "$examples"/*.wat; do
 		{ cat "$module"; printf '\n(register "m")\n'; cat "$test"; } > "$work/run.wast"
 		if wasmtime wast "$work/run.wast" > "$work/out" 2>&1; then pass "$label (wasmtime)"; else fail "$label (wasmtime)"; fi
 		if node "$node_runner" "$work/run.wast" > "$work/out" 2>&1; then pass "$label (node $(node --version))"; else fail "$label (node)"; fi
+		budget=$(sed -n '1s/^;; fuel-budget: \([0-9][0-9]*\)$/\1/p' "$test")
+		if [ -n "$budget" ]; then
+			if wasmtime wast -W fuel="$budget" "$work/run.wast" > "$work/out" 2>&1; then pass "$label (wasmtime, fuel <= $budget)"; else fail "$label (wasmtime, fuel <= $budget)"; fi
+		fi
 	done
 	if [ -f "$tests/args" ]; then
 		ran=1

@@ -48,24 +48,52 @@ byte, which catch vector paths that skip the block containing the error.
 
 ### Fast paths
 
-- **ASCII.** Test 16 bytes with `(v128.any_true (v128.and v 0x80...))`, or 64
-  bytes by ORing four loads first, or 8 bytes with
-  `(i64.and (i64.load p) (i64.const 0x8080808080808080))`. On long ASCII runs
-  the 64-byte form was 5.5 times faster than the 8-byte one (measured
-  2026-11-29), but on text that alternates ASCII and accented letters every
-  failed vector test is wasted. utf.wat therefore tests 64 bytes, then 16,
-  then steps bytewise; enters the vector path only at an ASCII byte; and skips
-  vector tests for 16 bytes after a failure. Without that gate it was 50 to 90
-  percent slower than the scalar version on alternating text, and without the
-  16-byte level it was 2.3 times slower on English-like text with one
-  two-byte sequence per 100 bytes. Benchmark at least four inputs: pure ASCII,
-  English-like text with sparse non-ASCII (the common case), alternating
-  ASCII and non-ASCII, and all non-Latin text
-  ([`examples/bench/`](../examples/bench/) has all four).
-- **Multi-byte sequences.** Check two-byte leads first, then give three- and
-  four-byte sequences one branch each with fixed lengths, choosing the second
-  byte's bounds with `select`. That was 30 percent faster on all-CJK text than
-  one shared classifier that set a length variable and branched on it again.
+Test ASCII 16 bytes at a time with `(v128.any_true (v128.and v 0x80...))`, 64
+at a time by ORing four loads first, or 8 at a time with
+`(i64.and (i64.load p) (i64.const 0x8080808080808080))`. The `and` with 0x80 is
+the test: `any_true` of raw text is true for any nonzero byte, which leaves
+the fast path dead while every functional test passes (one skill-guided run
+did this and was 58 times slower). Guard it with a
+[fuel budget](testing-and-tooling.md#cost-budgets-with-fuel). On long ASCII runs the
+64-byte form was 5.5 times faster than the 8-byte one, but every failed vector
+test is wasted work, so the loop structure decides the speed on real text.
+This structure was the best overall of nine variants measured (2026-11-29,
+both engines): fastest, within noise, on pure ASCII, English-like and all-CJK
+text, and 7 to 12% behind the best on alternating text.
+[utf.wat](../examples/utf.wat) implements it, so start from that file:
+
+1. **One main loop that loads one byte** and dispatches on it.
+2. **ASCII byte, before the retry point:** step one byte.
+3. **ASCII byte, at or past the retry point:** run a 64-byte loop, then a
+   16-byte loop. Each loops on itself until its test fails or too few bytes
+   remain; neither goes back through the main loop between blocks. Then set
+   the retry point 16 bytes ahead and re-dispatch on the byte now at the
+   pointer.
+4. **Two-byte lead (C2..DF):** check one continuation byte, advance 2.
+5. **Three- and four-byte leads:** one branch each with a fixed length, the
+   second byte's bounds chosen with `select` (Table 3-7), then the remaining
+   continuation bytes.
+6. **Anything else:** invalid.
+
+What each part bought, against variants that lacked it:
+
+| Part | Input | Without it |
+|---|---|---|
+| retry point (step 2) | alternating ASCII and two-byte text | 43 to 78% slower |
+| 16-byte loop (step 3) | English-like text, one two-byte sequence per 100 bytes | 2.2 to 2.3 times slower, and slower than plain SWAR |
+| vector path only from an ASCII byte (step 3) | all-CJK text | 28% slower in wasmtime |
+| tight vector loops (step 3) | pure ASCII | 15 to 54% slower |
+| fixed-length branches (step 5) | all-CJK text | 40% slower |
+
+Each row except "tight vector loops" compares two variants that differ in that
+part alone; the tight-loop row compares three independently written
+validators that returned to the main loop after every block.
+
+Benchmark at least those four inputs (pure ASCII, English-like, alternating,
+non-Latin); [`examples/bench/`](../examples/bench/) has all four. Results
+from one engine do not predict the other: the ASCII-byte restriction alone
+sped CJK up 22% in wasmtime but slowed alternating text 12% in V8.
+
 - **Full SIMD validation.** The Keiser and Lemire algorithm ("Validating UTF-8
   in less than one instruction per byte", 2021) classifies each byte from
   three nibble lookups (`i8x16.swizzle` with nibble indexes, so swizzle's

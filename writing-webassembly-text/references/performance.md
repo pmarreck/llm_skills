@@ -227,7 +227,9 @@ away.
 - Node: `node --perf-basic-prof` writes a perf map; `--prof` writes V8's tick
   log.
 - **Deterministic cost:** wasmtime fuel charges about one unit per Wasm
-  instruction, so `-W fuel=N` bisected to the trap point counts instructions
-  exactly and independent of the machine. It catches algorithmic regressions
-  (a quadratic loop) without timing noise; it says nothing about cache misses
-  or slow instructions.
+  operator (bulk memory operations over 128 bytes about one per byte), so
+  `-W fuel=N` bisected to the trap point counts instructions exactly and
+  independent of the machine. It catches algorithmic regressions and dead fast
+  paths without timing noise; it says nothing about cache misses or slow
+  instructions. Tests can assert a budget: see
+  [cost budgets](testing-and-tooling.md#cost-budgets-with-fuel).

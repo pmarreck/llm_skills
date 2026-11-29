@@ -85,17 +85,29 @@ check(skill_md:find("Review after: %*%*%d%d%d%d%-%d%d%-%d%d%*%*") ~= nil, "SKILL
 local openai = read(skill .. "/agents/openai.yaml") or ""
 check(openai:find("$writing-webassembly-text", 1, true) ~= nil, "agents/openai.yaml invokes $writing-webassembly-text")
 
--- Every relative link in the skill's Markdown resolves.
+-- GitHub heading anchors: lowercase, punctuation dropped, spaces to hyphens.
+local function anchors_of(text)
+	local set = {}
+	for heading in text:gmatch("\n#+ ([^\n]+)") do
+		set[heading:lower():gsub("[^%w%s%-]", ""):gsub("%s", "-")] = true
+	end
+	return set
+end
+
+-- Every relative link in the skill's Markdown resolves, including its #anchor.
 local docs = { "SKILL.md" }
 for _, rel in ipairs(references) do docs[#docs + 1] = rel end
 for _, rel in ipairs(docs) do
 	local text = read(skill .. "/" .. rel) or ""
 	local base = skill .. "/" .. (rel:match("^(.*)/[^/]+$") or ".")
 	for target in text:gmatch("%]%(([^)%s]+)%)") do
-		if not target:match("^%a+://") and not target:match("^#") then
-			local path = target:gsub("#.*$", "")
-			local ok = read(base .. "/" .. path) ~= nil
-				or os.execute("test -d " .. shell_quote(base .. "/" .. path)) == 0
+		if not target:match("^%a+://") then
+			local path, anchor = target:match("^([^#]*)#?(.*)$")
+			local file = path == "" and (skill .. "/" .. rel) or (base .. "/" .. path)
+			local ok = read(file) ~= nil or os.execute("test -d " .. shell_quote(file)) == 0
+			if ok and anchor ~= "" then
+				ok = anchors_of(read(file) or "")[anchor] == true
+			end
 			check(ok, rel .. " link resolves: " .. target)
 		end
 	end
@@ -114,6 +126,19 @@ for _, file in ipairs(modules) do
 	check(#wast > 0 or command ~= nil, "examples/" .. file .. " has tests in examples/tests/" .. example)
 end
 check(#list(skill .. "/examples/bench", "%.wast$") >= 3, "examples/bench holds benchmark probes")
+
+-- Fast paths are guarded by deterministic cost budgets that check-examples enforces.
+local budgets = 0
+for _, file in ipairs(modules) do
+	local example = file:gsub("%.wat$", "")
+	for _, t in ipairs(list(skill .. "/examples/tests/" .. example, "%.wast$")) do
+		local first = (read(skill .. "/examples/tests/" .. example .. "/" .. t) or ""):match("^[^\n]*")
+		if first:match("^;; fuel%-budget: [1-9]%d*$") then budgets = budgets + 1 end
+	end
+end
+check(budgets >= 3, "at least three example tests carry a fuel budget", tostring(budgets))
+check((read(skill .. "/scripts/check-examples") or ""):find("fuel-budget", 1, true) ~= nil,
+	"check-examples enforces fuel-budget headers")
 
 -- CI runs the examples in both engines.
 local flake = read(root .. "/flake.nix") or ""

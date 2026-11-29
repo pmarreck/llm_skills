@@ -37,8 +37,10 @@ Review after: **2027-02-28**. Engine support moves monthly; re-verify the
    expected values with an independent oracle, never by hand.
 5. **Measure before optimizing, on realistic input, in each engine.**
    [`scripts/bench-wat`](scripts/bench-wat) times a module under a probe. Then
-   inspect the machine code for both arm64 and amd64 lowering. See
-   [performance](references/performance.md).
+   inspect the machine code for both arm64 and amd64 lowering, and guard each
+   fast path with a fuel budget test so it cannot silently stop firing. See
+   [performance](references/performance.md) and
+   [cost budgets](references/testing-and-tooling.md#cost-budgets-with-fuel).
 
 ## What goes wrong
 
@@ -68,6 +70,9 @@ were one workload: its UTF-8 validator dropped the 16-byte step and was 2.2
 times slower than the no-skill version on English-like text, an input no
 benchmark covered then. The skill now says to keep that step and to benchmark
 that input.
+A run that then followed the corrected recipe dropped the 0x80 mask from its
+ASCII test: every test passed, and it was 58 times slower on ASCII. Fuel
+budget tests now catch that class of regression.
 
 The pitfalls below come from those runs and from the research. Each links
 to the details.
@@ -89,6 +94,8 @@ to the details.
 | Memory growth | `memory.size` * 65536 wraps to 0 in i32 at 4 GiB; `memory.grow` returns -1 on failure; memory never shrinks. [memory](references/memory-and-data-structures.md#linear-memory) |
 | Floats | NaN payload and sign bits, and relaxed-SIMD results, differ across engines and CPUs; core Wasm has no FMA. [numerics](references/numerics.md#floating-point) |
 | JavaScript boundary | i64 crosses as BigInt; v128 cannot cross at all; multiple results arrive as an array. [platforms](references/platforms.md#the-javascript-boundary) |
+| Dead fast paths | A vector test that never succeeds still gives correct results, so functional tests pass. Assert the cost with a fuel budget. [testing](references/testing-and-tooling.md#cost-budgets-with-fuel) |
+| Bare `invoke` in WAST | `wasmtime wast` does not fail when a bare `(invoke ...)` traps. Write setup calls as `assert_return`, and also run the Node runner. [testing](references/testing-and-tooling.md#wast) |
 
 ## Reference map
 
@@ -136,6 +143,7 @@ wasm-tools parse m.wat -o m.wasm            # the build: keeps $names in a name 
 wasm-tools validate -f FEATURES m.wat       # validate for your targets' feature set
 wasm-tools print m.wasm                     # binary back to text
 wasmtime wast tests.wast                    # run assertions (wasmtime accepts .wat directly)
+wasmtime wast -W fuel=N tests.wast          # the same, failing past N units of fuel (a cost budget)
 node scripts/run-wast-node.mjs tests.wast   # the same assertions in V8
 wasmtime run m.wat ARGS                     # a WASI command
 scripts/check-examples                      # every example, both engines

@@ -12,8 +12,8 @@
 ;;   scalar one, and after a 64-byte miss the 16-byte step skips the clean part
 ;;   of the group. Measure on realistic input, not only the extremes.
 ;; - Two-byte sequences checked first, then one branch per sequence length,
-;;   with select choosing the second byte's bounds: 30% faster on all-CJK text
-;;   than one shared classifier with a length variable.
+;;   with select choosing the second byte's bounds: 29% less time on all-CJK
+;;   text than one shared classifier with a length variable.
 ;; - Exact well-formedness from the Unicode Standard's table of byte ranges
 ;;   (Table 3-7): the second byte's legal range depends on the lead byte, which
 ;;   rejects overlong forms, surrogates and code points above U+10FFFF without
