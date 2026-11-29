@@ -63,6 +63,15 @@ if [ -f "$skill_md" ]; then
 			fail "writing-zig/SKILL.md documents cross-checkout cache isolation ($marker)"
 		fi
 	done
+
+	for marker in \
+		'NIX_BUILD_CORES' \
+		'-j' \
+		'TasksMax'; do
+		if ! rg -F -q -- "$marker" "$skill_md"; then
+			fail "writing-zig/SKILL.md documents Nix derivation parallelism cap ($marker)"
+		fi
+	done
 fi
 
 if ! rg -F -q -- 'writing-zig' "$root/README.md"; then

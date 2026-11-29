@@ -106,6 +106,16 @@ staging; a devShell-only build is insufficient.
 Use `fix-zig-deps-hash` only for a genuine dependency-content change. A moved
 URL or tag does not by itself prove the package contents changed.
 
+Inside Nix derivations, always pass `-j"$NIX_BUILD_CORES"` (for example
+`-j"${NIX_BUILD_CORES:-1}"`) to every `zig build` invocation. Without `-j`,
+Zig's build runner schedules work for every logical CPU on the host rather than
+`NIX_BUILD_CORES`, and in Zig 0.16.0 `zig build -j<N>` caps concurrent build
+steps without forwarding `-j` to child `zig` compiler processes (each still
+allocates a host-CPU-sized thread pool, roughly 127 threads on a 128-CPU host).
+Leaving `zig build` uncapped lets a few parallel derivations exhaust
+`nix-daemon`'s cgroup `TasksMax` and fail subprocess spawns with
+`SystemResources`.
+
 ## Local caches across checkouts and worktrees
 
 Never share `ZIG_LOCAL_CACHE_DIR` or `--cache-dir` across separate checkouts,
