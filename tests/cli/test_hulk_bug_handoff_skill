@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+
+# Contract for the hulk-bug-handoff skill: frontmatter is valid, and the
+# instructions agree with what Hulk's delivery note and the fleet's
+# git-pending-fix-gate actually do.
+
+set -u
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
+skill_md="$root/hulk-bug-handoff/SKILL.md"
+failures=0
+
+fail() {
+	printf 'FAIL: %s\n' "$1" >&2
+	failures=$((failures + 1))
+}
+
+if [ ! -f "$skill_md" ]; then
+	fail 'hulk-bug-handoff/SKILL.md exists'
+	exit 1
+fi
+
+rg -q '^name: hulk-bug-handoff$' "$skill_md" || fail 'frontmatter name is hulk-bug-handoff'
+rg -q '^description: Use when .+' "$skill_md" || fail 'frontmatter description starts with "Use when"'
+
+# A fix of several commits needs the BASE..ref range; cherry-picking the ref
+# alone applies only its last commit. The note and the gate print the right
+# command, so the skill must send agents to it and show the range form.
+rg -q -F 'BASE..refs/hulk/pending/BRANCH/N' "$skill_md" ||
+	fail 'shows the BASE..ref range for a fix of several commits'
+rg -q -i 'command (printed|the note prints)|prints? the (apply )?command' "$skill_md" ||
+	fail 'tells agents to run the apply command the note or gate prints'
+
+# The override lets one commit through but does not retire the ref; only
+# Hulk closing the fix does.
+rg -q -F 'ALLOW_PENDING_BUGFIX' "$skill_md" || fail 'documents the ALLOW_PENDING_BUGFIX override'
+rg -q -F 'hulk-audit --close' "$skill_md" || fail 'says Hulk closes a rejected fix with hulk-audit --close'
+rg -q -i 'one commit' "$skill_md" || fail 'says the override covers one commit'
+
+# Agents on a machine without Hulk need a way to report.
+rg -q 'ssh ' "$skill_md" || fail 'gives a fallback for machines where hulk-smash is not installed'
+
+if [ "$failures" -ne 0 ]; then
+	printf '%s hulk-bug-handoff skill check(s) failed\n' "$failures" >&2
+	exit 1
+fi
+printf 'PASS: hulk-bug-handoff skill contract\n'

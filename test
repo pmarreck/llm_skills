@@ -124,6 +124,13 @@ else
 	failures=$((failures + 1))
 fi
 
+if "$ROOT/tests/cli/test_hulk_bug_handoff_skill" >/dev/null; then
+	printf 'PASS: hulk-bug-handoff skill contract\n'
+else
+	printf 'FAIL: hulk-bug-handoff skill contract\n' >&2
+	failures=$((failures + 1))
+fi
+
 if "$ROOT/tests/cli/test_skill_review_dates"; then
 	printf 'PASS: skill review dates\n'
 else

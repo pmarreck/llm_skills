@@ -199,7 +199,7 @@ agents must not raise limits or bypass the gate to finish an assignment.
 PATH-based Git enforcement is an accident control, not an OS permission boundary;
 custom harnesses or libraries must honor the same allocation contract.
 
-Use Git worktrees for both tool-driven and manual isolation; do not create Jujutsu workspaces. Inspect `git worktree list --porcelain` and preserve uncommitted files and unpublished commits before authorized cleanup with `git worktree remove`. A detached review or build worktree can be intentional: do not attach it to a branch already used by another checkout or remove it merely because HEAD is detached.
+Use Git worktrees for both tool-driven and manual isolation. Inspect `git worktree list --porcelain` and preserve uncommitted files and unpublished commits before authorized cleanup with `git worktree remove`. A detached review or build worktree can be intentional: do not attach it to a branch already used by another checkout or remove it merely because HEAD is detached.
 
 <remember>
 Worktrees separate working files, but still share refs and repository state.
