@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+# Structural contract for the writing-zig skill: required files exist,
+# frontmatter is valid, relative links resolve, and cross-checkout local
+# cache isolation is documented explicitly.
+
+set -u
+
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
+skill_root="$root/writing-zig"
+skill_md="$skill_root/SKILL.md"
+failures=0
+
+fail() {
+	printf 'FAIL: %s\n' "$1" >&2
+	failures=$((failures + 1))
+}
+
+for required in \
+	SKILL.md \
+	references/zig-0.16-to-0.17.md; do
+	if [ ! -f "$skill_root/$required" ]; then
+		fail "writing-zig includes $required"
+	fi
+done
+
+if [ -f "$skill_md" ]; then
+	if ! rg -q '^name: writing-zig$' "$skill_md"; then
+		fail 'frontmatter name is writing-zig'
+	fi
+	if ! rg -q '^description: .+' "$skill_md"; then
+		fail 'frontmatter description is present'
+	fi
+
+	# Every relative Markdown link in writing-zig/SKILL.md resolves.
+	while IFS= read -r target; do
+		path="${target%%#*}"
+		[ -n "$path" ] || continue
+		if [ ! -e "$skill_root/$path" ]; then
+			fail "SKILL.md relative link resolves: $target"
+		fi
+	done < <(
+		awk '
+			{
+				line = $0
+				while (match(line, /\]\(([^)[:space:]]+)\)/)) {
+					target = substr(line, RSTART + 2, RLENGTH - 3)
+					if (target !~ /^[A-Za-z][A-Za-z0-9+.-]*:\/\// && target !~ /^#/) {
+						print target
+					}
+					line = substr(line, RSTART + RLENGTH)
+				}
+			}
+		' "$skill_md"
+	)
+
+	for marker in \
+		'ZIG_LOCAL_CACHE_DIR' \
+		'ZIG_GLOBAL_CACHE_DIR' \
+		'--cache-dir' \
+		'worktree'; do
+		if ! rg -F -q -- "$marker" "$skill_md"; then
+			fail "writing-zig/SKILL.md documents cross-checkout cache isolation ($marker)"
+		fi
+	done
+fi
+
+if ! rg -F -q -- 'writing-zig' "$root/README.md"; then
+	fail 'README lists writing-zig for human discovery'
+fi
+
+exit "$failures"

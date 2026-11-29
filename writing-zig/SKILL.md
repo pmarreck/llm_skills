@@ -106,6 +106,29 @@ staging; a devShell-only build is insufficient.
 Use `fix-zig-deps-hash` only for a genuine dependency-content change. A moved
 URL or tag does not by itself prove the package contents changed.
 
+## Local caches across checkouts and worktrees
+
+Never share `ZIG_LOCAL_CACHE_DIR` or `--cache-dir` across separate checkouts,
+git worktrees, copied trees, mutation runs, or baseline/oracle builds. Give
+every checkout its own local cache: leave `ZIG_LOCAL_CACHE_DIR` unset (so each
+checkout uses its own `.zig-cache` directory or per-checkout devcache link),
+or pass a distinct `ZIG_LOCAL_CACHE_DIR` / `--cache-dir` per worktree. Sharing
+`ZIG_GLOBAL_CACHE_DIR` across checkouts is safe.
+
+Why: in Zig 0.15.2 and 0.16.0, a compile step's manifest key hashes relative
+root source paths and build flags rather than the checkout directory, while
+transitively `@import`ed files are recorded in `h/*.txt` by absolute path into
+the first checkout. When a second checkout or worktree shares that local cache
+and its root entry files match, `std.Build.Cache.Manifest.hitWithCurrentLock`
+opens the recorded absolute paths via `openat(cwd, sub_path)`, which ignores
+`cwd` for absolute paths, stats the first checkout's unchanged files, and
+declares a cache hit. The second checkout silently receives the first
+checkout's executable or test binary without reading its own modified
+transitive files. Zig 0.17.1 stores relative paths in its binary manifests and
+avoids that specific collision in a two-checkout reproducer, but keeping local
+caches per checkout remains the rule across versions so builds on 0.15/0.16 stay
+sound and concurrent worktrees never contend on local cache state.
+
 ## Linux libc and dead code
 
 Each project uses one libc for all of its Linux builds. Static musl is the
