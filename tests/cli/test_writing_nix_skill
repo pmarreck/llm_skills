@@ -185,4 +185,11 @@ if ! rg -F -q -- 'writing-nix' "$root/README.md"; then
 	fail 'README lists writing-nix for human discovery'
 fi
 
+# A path: flake reference copies ignored files, secrets included, into the
+# world-readable store; the sources reference must say so.
+sources_reference="$skill_root/references/sources-and-flakes.md"
+if ! rg -q -i 'world-readable' "$sources_reference" || ! rg -q -i 'secret|credential' "$sources_reference"; then
+	fail 'sources reference warns that path: copies ignored secrets into the world-readable store'
+fi
+
 exit "$failures"

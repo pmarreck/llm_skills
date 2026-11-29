@@ -34,7 +34,12 @@ resolved source and locked inputs when visibility remains ambiguous.
 
 An explicit `path:/absolute/tree` input must materialize its outer tree before
 filters inside that flake can run. Large ignored build trees can therefore be
-copied even when an inner `cleanSource` or file set later excludes them. For
+copied even when an inner `cleanSource` or file set later excludes them. The
+same copy carries ignored secrets (a `netrc`, `.env` files, keys, tokens) into the
+world-readable Nix store, so never evaluate or build `path:` on a tree that holds
+ignored credentials, including from a test script. Use a Git source
+(`git+file:`, tracked files only) or the flake's own checks instead, and treat any
+credential already copied into the store as exposed. For
 temporary local diagnostics, a Git source can select the tracked set after
 staging required files. Never commit `path:/absolute/tree` or
 `git+file:///absolute/repository` as a portable external dependency: a different
