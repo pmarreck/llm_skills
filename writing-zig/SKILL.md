@@ -106,14 +106,27 @@ staging; a devShell-only build is insufficient.
 Use `fix-zig-deps-hash` only for a genuine dependency-content change. A moved
 URL or tag does not by itself prove the package contents changed.
 
-Inside Nix derivations, always pass `-j"$NIX_BUILD_CORES"` (for example
-`-j"${NIX_BUILD_CORES:-1}"`) to every `zig build` invocation. Without `-j`,
-Zig's build runner schedules work for every logical CPU on the host rather than
-`NIX_BUILD_CORES`, and in Zig 0.16.0 `zig build -j<N>` caps concurrent build
-steps without forwarding `-j` to child `zig` compiler processes (each still
-allocates a host-CPU-sized thread pool, roughly 127 threads on a 128-CPU host).
-Leaving `zig build` uncapped lets a few parallel derivations exhaust
-`nix-daemon`'s cgroup `TasksMax` and fail subprocess spawns with
+Inside Nix derivations, cap `zig build` parallelism to `NIX_BUILD_CORES` when
+it is positive, and omit `-j` when `NIX_BUILD_CORES=0` (Nix's `cores = 0`
+all-cores setting):
+
+```bash
+zig_jobs=()
+if [ "${NIX_BUILD_CORES:-0}" -gt 0 ]; then
+  zig_jobs=(-j"$NIX_BUILD_CORES")
+fi
+zig build "${zig_jobs[@]}" ...
+```
+
+Do not pass `-j"$NIX_BUILD_CORES"` unguarded (even with a `:-1` unset/empty
+fallback): when Nix runs with `cores = 0`, `NIX_BUILD_CORES=0` produces `-j0`
+and Zig 0.16's build runner exits with `error: number of jobs must be at least
+1`. Without a `-j` cap under a positive `NIX_BUILD_CORES`, Zig's build runner
+schedules work for every logical CPU on the host, and in Zig 0.16.0
+`zig build -j<N>` caps concurrent build steps without forwarding `-j` to child
+`zig` compiler processes (each still allocates a host-CPU-sized thread pool,
+roughly 127 threads on a 128-CPU host), which lets a few parallel derivations
+exhaust `nix-daemon`'s cgroup `TasksMax` and fail subprocess spawns with
 `SystemResources`.
 
 ## Local caches across checkouts and worktrees

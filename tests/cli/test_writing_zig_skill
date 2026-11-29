@@ -67,11 +67,19 @@ if [ -f "$skill_md" ]; then
 	for marker in \
 		'NIX_BUILD_CORES' \
 		'-j' \
-		'TasksMax'; do
+		'TasksMax' \
+		'NIX_BUILD_CORES=0' \
+		'-gt 0'; do
 		if ! rg -F -q -- "$marker" "$skill_md"; then
 			fail "writing-zig/SKILL.md documents Nix derivation parallelism cap ($marker)"
 		fi
 	done
+
+	# shellcheck disable=SC2016
+	if rg -F -q -- '-j"${NIX_BUILD_CORES:-1}"' "$skill_md" || rg -F -q -- '-j${NIX_BUILD_CORES:-1}' "$skill_md"; then
+		# shellcheck disable=SC2016
+		fail 'writing-zig/SKILL.md must not recommend unguarded -j"${NIX_BUILD_CORES:-1}" (breaks when NIX_BUILD_CORES=0)'
+	fi
 fi
 
 if ! rg -F -q -- 'writing-zig' "$root/README.md"; then
