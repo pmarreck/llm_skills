@@ -85,6 +85,7 @@ for the full mechanism.
 | [`gather-project-intentions`](gather-project-intentions/SKILL.md) | Establishing project intent, migrating legacy overviews, clarifying goals, and recording substantial later directions |
 | [`clarify-before-building`](clarify-before-building/SKILL.md) | Resolving consequential ambiguity in change requests, preserving decisions, and deferring interviews behind active work when appropriate |
 | [`handoff`](handoff/SKILL.md) | Writing a session handoff document so a fresh agent can pick up the work with full purpose + intent |
+| [`herdr-runtime`](herdr-runtime/SKILL.md) | Herdr App and `hc` for agent identity, terminal controls, layouts, and inbox notifications |
 | [`i18n`](i18n/SKILL.md) | Any user-facing UI work involving translations, locales, `--lang`, RTL, or bilingual errors |
 | [`memories`](memories/SKILL.md) | Curate, validate, consolidate, and promote durable shared/project memory lessons |
 | [`performance-profiling`](performance-profiling/SKILL.md) | Runtime/complexity/memory gates, hardware-qualified external history, retry diagnostics and explicit baseline epochs |

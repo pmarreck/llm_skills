@@ -5,8 +5,13 @@ description: Start or rejoin a project's persistent coding agent in Herdr, prese
 
 # Erect agent stack
 
+Use Herdr App and `hc` for current project-agent work. Consult
+[herdr-runtime](../herdr-runtime/SKILL.md) for the matching installed manual
+and server identity. Use the TUI procedure only for an explicitly requested
+legacy session.
+
 Herdr is the default project-agent multiplexer (Peter, 2026-09-10). Keep one
-project per named workspace unless Peter requests another layout. This workflow
+project per named space unless Peter requests another layout. This workflow
 is shared by all agent clients.
 
 The standard project layout has an `AI` tab for the agent and a `CLI` tab with
@@ -22,9 +27,8 @@ and exceptional cases. tmux is only for explicitly requested legacy work.
 
 ## herdr-core
 
-Project agents now run in herdr-core (`hc`), the runtime behind the Herdr
-desktop and phone apps (Peter, 2026-11-28); the TUI workflow below still applies
-inside a TUI session (`HERDR_ENV=1`). Inside an hc terminal
+Project agents run in herdr-core (`hc`), the runtime behind the Herdr
+desktop and phone apps (Peter, 2026-11-30). Inside an hc terminal
 (`HC_TERMINAL_SOCKET` is set) the same `erect-agent-stack` command:
 
 - reuses the project's live agent (an agent terminal whose folder is the
@@ -127,7 +131,11 @@ against its search index; and requires exact cwd or native hash evidence. A
 similarly normalized, hyphenated, underscored, copied, or moved path is not a
 match without native relocation metadata.
 
-## Discover and reuse
+## Legacy TUI procedure
+
+The following steps apply only to an explicitly requested legacy TUI session.
+
+### Discover and reuse
 
 1. Except for `--latest-context`, verify `test "${HERDR_ENV:-}" = 1`. If absent, stop terminal orchestration
    and ask to resume inside the intended Herdr session. Do not manufacture the
@@ -160,7 +168,7 @@ Names are live handles, not durable conversation IDs, and clear on agent exit.
 | Existing workspace, occupied/ambiguous pane | Inspect; use a confirmed spare shell or ask before replacing anything. |
 | No matching workspace | Create one at the project root without taking focus. |
 
-## Context and kickoff
+### Context and kickoff
 
 Write the durable kickoff note first using `llmsend`. Include accepted
 decisions, current implementation versus remaining work, tests, reply
@@ -174,7 +182,7 @@ cwd and report that weaker identity guarantee. Never silently replace a failed
 resume with fresh context. A genuinely new project agent starts fresh; avoid
 accidental continuation through a shell wrapper.
 
-## Launch
+### Launch
 
 When a new project workspace is needed:
 
@@ -209,7 +217,7 @@ retrying. Peter authorizes accepting a trust prompt for the explicitly requested
 project after verifying cwd and actual displayed choices. Do not match entire
 prompt wording, blindly press Enter, or approve unrelated dialogs.
 
-## Deliver and verify
+### Deliver and verify
 
 The inbox monitor may already have started work. Inspect before sending a
 duplicate prompt. If an authorized wake is needed, follow `llmsend`'s
