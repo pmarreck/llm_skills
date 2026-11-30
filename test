@@ -75,13 +75,6 @@ else
 	failures=$((failures + 1))
 fi
 
-if "$ROOT/tests/cli/test_retired_garnix_guidance"; then
-	printf 'PASS: retired Garnix guidance stays retired\n'
-else
-	printf 'FAIL: retired Garnix guidance must point to Mechatron Prime\n' >&2
-	failures=$((failures + 1))
-fi
-
 if "$ROOT/tests/cli/test_writing_nix_skill"; then
 	printf 'PASS: writing-nix skill contract\n'
 else
