@@ -31,6 +31,38 @@ assert_equal() {
 	fi
 }
 
+# Exercise the actual parser with mixed line endings and long single lines.
+# The returned source bytes also feed the size gate and must stay verbatim.
+if ! luajit - "$scripts" "$sandbox/line-input" <<'LUA'
+package.path = arg[1] .. "/?.lua;" .. package.path
+local lib = require("plan_lib")
+local path = arg[2]
+local long = string.rep("x", 32768)
+local cases = {
+	{ "empty", "", {} },
+	{ "blank lines", "\n\n", { "", "" } },
+	{ "mixed line endings", "a\r\n\r\nb\nc\r", { "a", "", "b", "c\r" } },
+	{ "NUL", "a\0b\n", { "a\0b" } },
+	{ "long terminated", long .. "\n", { long } },
+	{ "long unterminated", long, { long } },
+}
+for _, case in ipairs(cases) do
+	local label, input, expected = unpack(case)
+	local f = assert(io.open(path, "wb"))
+	assert(f:write(input))
+	assert(f:close())
+	local lines, text = assert(lib.read_lines(path))
+	assert(text == input, label .. ": changed source bytes")
+	assert(#lines == #expected, label .. ": wrong line count")
+	for n, line in ipairs(expected) do
+		assert(lines[n] == line, label .. ": wrong line " .. n)
+	end
+end
+LUA
+then
+	fail "read_lines preserves line contents and source bytes"
+fi
+
 # --- 1. plan-lint --classify: every line kind, as a closed set -------------
 cat > "$sandbox/classify.md" <<'EOF'
 # PLAN

@@ -27,9 +27,19 @@ function M.read_lines(path)
 	f:close()
 	if not text then return nil, "cannot read " .. path end
 	local lines = {}
-	for line in (text:gsub("\r\n", "\n")):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
-	local tail = text:match("([^\n]+)$")
-	if tail then lines[#lines + 1] = tail end
+	local normalized = text:gsub("\r\n", "\n")
+	local offset = 1
+	while offset <= #normalized do
+		-- Plain separator search visits each byte once. An unanchored pattern
+		-- rescans suffixes quadratically when a long line lacks a terminator.
+		local newline = normalized:find("\n", offset, true)
+		if not newline then
+			lines[#lines + 1] = normalized:sub(offset)
+			break
+		end
+		lines[#lines + 1] = normalized:sub(offset, newline - 1)
+		offset = newline + 1
+	end
 	return lines, text
 end
 
