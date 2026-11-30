@@ -127,12 +127,25 @@ read credentials configured securely, then inspect the downloaded output.
 Use a genuinely empty, disposable store and retain normal signature checks.
 Record the producer commit, target, consumer platform and result. A producer
 and consumer on the same host sharing `/nix/store` do not prove a cache hit.
+If an authenticated HTTP request finds a newly uploaded path but Nix reports it
+missing, repeat the diagnostic with a fresh, private `XDG_CACHE_HOME`: cached
+negative metadata can obscure new entries. This is a diagnostic, not permission
+to discard the user's existing cache. Use a short-lived, narrowly scoped
+read-only credential, and keep it out of command arguments and persistent logs.
 
 Nix identifies builds by derivation inputs, including the declared build system
 and target. Use the project's actual cross-target contract rather than a
 hand-written cache namespace per platform. CPU-specific choices must also be
 explicit inputs to the derivation; host auto-detection hidden from the
 derivation can make identical-looking cache keys yield incompatible binaries.
+For actual reuse, verify that producer and consumer request the same derivation
+and output, including source, platform, revision-stamp inputs and overrides.
+Publishing an output's runtime closure does not automatically publish its
+build-time compiler or other build-only inputs. If a compiler needs caching,
+the infrastructure owner must explicitly select and audit that output and its
+own transitive closure. CI's private ledger already records output paths per
+target; the sanitized public-facing log deliberately omits them. A registered
+deriver is not always proof of the precise invocation that made a shared output.
 
 An ordinary GitHub-hosted runner cannot use a tailnet-only cache merely because
 its project has Mechatron CI. For public deploys, coordinate a separately
