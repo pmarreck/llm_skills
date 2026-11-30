@@ -79,7 +79,9 @@ Runners:
   same scripts in V8. It converts with `wasm-tools json-from-wast`, accepts any
   trap for `assert_trap` (V8's messages differ from the spec's), and reports a
   command whose signature has v128 as skipped, because JavaScript cannot pass
-  v128.
+  v128. It runs the threads proposal's `thread` and `wait` commands on worker
+  threads, as `wasmtime wast` does natively; see
+  [testing threaded code](threads.md#testing-threaded-code).
 - `wasm-tools wast` parses and validates without executing.
 - The spec's reference interpreter (`wasm`, OCaml) runs scripts with the
   reference semantics of the latest draft; wabt's `spectest-interp` needs
@@ -93,6 +95,9 @@ These rules come from mistakes made while writing this skill's tests.
    `(register "m")` and the assertions, as `scripts/check-examples` does. Do
    not add test-only exports; write probe modules that import the module's
    exports and memory and do the setup and checking themselves.
+   When a test must instantiate the module itself (once per thread, or after
+   creating a memory it imports), `scripts/check-examples` substitutes the
+   module for each line `;; @include-example` instead of prepending it.
 2. **Compute expected values with an independent oracle,** never by hand and
    never with the code under test. Two of the four scaffolding mistakes
    caught here were expected values worked out mentally (a sum that forgot

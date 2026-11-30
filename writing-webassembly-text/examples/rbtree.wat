@@ -21,15 +21,19 @@
 
   ;; Field accessors: the offsets are the record layout.
   (func $left (param $n i32) (result i32) (i32.load offset=0 (local.get $n)))
-  (func $right (param $n i32) (result i32) (i32.load offset=4 (local.get $n)))
-  (func $parent (param $n i32) (result i32) (i32.load offset=8 (local.get $n)))
-  (func $key (param $n i32) (result i32) (i32.load offset=12 (local.get $n)))
-  (func $red (param $n i32) (result i32) (i32.load offset=16 (local.get $n)))
-  (func $set_left (param $n i32) (param $v i32) (i32.store offset=0 (local.get $n) (local.get $v)))
-  (func $set_right (param $n i32) (param $v i32) (i32.store offset=4 (local.get $n) (local.get $v)))
-  (func $set_parent (param $n i32) (param $v i32) (i32.store offset=8 (local.get $n) (local.get $v)))
-  (func $set_red (param $n i32) (param $v i32) (i32.store offset=16 (local.get $n) (local.get $v)))
+  (func $right (param $n i32) (result i32) (i32.load offset=4 (local.get $n)))   ;; right child address
+  (func $parent (param $n i32) (result i32) (i32.load offset=8 (local.get $n)))   ;; parent address ($NIL for the root)
+  (func $key (param $n i32) (result i32) (i32.load offset=12 (local.get $n)))   ;; the i32 key
+  (func $red (param $n i32) (result i32) (i32.load offset=16 (local.get $n)))   ;; 1 if the node is red, 0 if black
+  (func $set_left (param $n i32) (param $v i32) (i32.store offset=0 (local.get $n) (local.get $v)))   ;; set the left child address
+  (func $set_right (param $n i32) (param $v i32) (i32.store offset=4 (local.get $n) (local.get $v)))   ;; set the right child address
+  (func $set_parent (param $n i32) (param $v i32) (i32.store offset=8 (local.get $n) (local.get $v)))   ;; set the parent address
+  (func $set_red (param $n i32) (param $v i32) (i32.store offset=16 (local.get $n) (local.get $v)))   ;; set the color flag (1 red, 0 black)
 
+  ;; Return the address of a 20-byte node record, taken from the free list when
+  ;; one is available and otherwise carved from the never-used area, growing
+  ;; memory by 16 pages when needed. The fields are not initialized. Traps if
+  ;; memory cannot grow.
   (func $alloc (result i32)
     (local $n i32)
     (if (global.get $free)
@@ -53,6 +57,9 @@
         (then (call $set_left (local.get $p) (local.get $v)))
         (else (call $set_right (local.get $p) (local.get $v)))))))
 
+  ;; Left-rotate around $x: its right child $y becomes the subtree root and $x
+  ;; becomes $y's left child. Requires $x's right child to be a real node.
+  ;; Updates the root global when $x was the root.
   (func $rotate_left (param $x i32)
     (local $y i32)
     (local.set $y (call $right (local.get $x)))
@@ -64,6 +71,9 @@
     (call $set_left (local.get $y) (local.get $x))
     (call $set_parent (local.get $x) (local.get $y)))
 
+  ;; Right-rotate around $x: its left child $y becomes the subtree root and $x
+  ;; becomes $y's right child. Requires $x's left child to be a real node.
+  ;; Updates the root global when $x was the root.
   (func $rotate_right (param $x i32)
     (local $y i32)
     (local.set $y (call $left (local.get $x)))
@@ -75,6 +85,9 @@
     (call $set_right (local.get $y) (local.get $x))
     (call $set_parent (local.get $x) (local.get $y)))
 
+  ;; Add key $k to the set; a no-op if it is already present. Descends to the
+  ;; leaf position, links a new red node there, then restores the red-black
+  ;; invariants by recoloring and rotating. Traps only if memory cannot grow.
   (func (export "rb_insert") (param $k i32)
     (local $x i32) (local $y i32) (local $z i32) (local $g i32) (local $u i32)
     (local.set $y (global.get $NIL))
@@ -136,6 +149,7 @@
         (br $fix)))
     (call $set_red (global.get $root) (i32.const 0)))
 
+  ;; Return the address of the node holding key $k, or $NIL if it is absent.
   (func $find (param $k i32) (result i32)
     (local $x i32)
     (local.set $x (global.get $root))
@@ -148,6 +162,7 @@
         (br $descend)))
     (local.get $x))
 
+  ;; Return 1 if key $k is in the set, else 0.
   (func (export "rb_contains") (param $k i32) (result i32)
     (i32.ne (call $find (local.get $k)) (global.get $NIL)))
 
@@ -157,6 +172,9 @@
     (call $relink (local.get $u) (local.get $v))
     (call $set_parent (local.get $v) (call $parent (local.get $u))))
 
+  ;; Remove key $k from the set. Returns 1 if it was present and removed, 0 if
+  ;; it was absent. The node goes back on the free list, and the red-black
+  ;; invariants are restored afterwards when a black node was removed.
   (func (export "rb_delete") (param $k i32) (result i32)
     (local $z i32) (local $y i32) (local $x i32) (local $w i32) (local $was_red i32)
     (local.set $z (call $find (local.get $k)))
@@ -249,6 +267,7 @@
     (call $set_red (local.get $x) (i32.const 0))
     (i32.const 1))
 
+  ;; Number of keys currently in the set.
   (func (export "rb_size") (result i32) (global.get $size))
 
   ;; Black height of the subtree at $n with keys strictly inside (lo, hi), or
@@ -269,6 +288,9 @@
       (then (return (i32.const -1))))
     (i32.add (local.get $l) (i32.eqz (call $red (local.get $n)))))
 
+  ;; Validity check for tests: return the black height of the tree if it
+  ;; satisfies every red-black rule and search ordering (0 for an empty set),
+  ;; or -1 if any rule is violated. Does not modify the tree.
   (func (export "rb_check") (result i32)
     (if (call $red (global.get $root)) (then (return (i32.const -1))))
     (if (call $red (global.get $NIL)) (then (return (i32.const -1))))

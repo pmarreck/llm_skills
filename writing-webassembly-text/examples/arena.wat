@@ -34,6 +34,9 @@
     (global.set $brk (local.get $end))
     (local.get $start))
 
+  ;; Current break: the address the next allocation would start at before
+  ;; alignment. Pass it to arena_release later to free everything allocated
+  ;; after this call.
   (func (export "arena_mark") (result i32) (global.get $brk))
 
   ;; Restoring a mark that was never handed out is a caller bug: trap.
@@ -43,5 +46,7 @@
       (then (unreachable)))
     (global.set $brk (local.get $mark)))
 
+  ;; Free every allocation at once by moving the break back to the base.
+  ;; Memory already grown is kept; only the bump pointer moves.
   (func (export "arena_reset") (global.set $brk (global.get $base)))
 )

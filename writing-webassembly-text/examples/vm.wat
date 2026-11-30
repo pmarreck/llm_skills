@@ -34,6 +34,7 @@
     (ref.func $op_halt) (ref.func $op_push) (ref.func $op_add) (ref.func $op_sub)
     (ref.func $op_mul) (ref.func $op_div) (ref.func $op_dup) (ref.func $op_swap) (ref.func $op_jnz))
 
+  ;; Address of operand stack slot $sp (each slot is 8 bytes) in the stack region.
   (func $slot (param $sp i32) (result i32)
     (i32.add (global.get $STACK) (i32.shl (local.get $sp) (i32.const 3))))
 
@@ -49,9 +50,14 @@
       (i32.add (local.get $pc) (i32.const 1)) (local.get $sp) (local.get $end)
       (table.get $ops (i32.load8_u (local.get $pc)))))
 
+  ;; Opcode 0, halt: return the top of the stack as the program's result.
+  ;; Traps if the stack is empty. Does not dispatch further.
   (func $op_halt (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (i64.load (call $top (local.get $sp))))
 
+  ;; Opcode 1, push: the next 8 bytes of code (little-endian, any alignment)
+  ;; are an i64 immediate; push it and continue after the immediate. Traps if
+  ;; the immediate runs past the end of the code or the stack is full.
   (func $op_push (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (if (i32.gt_u (i32.add (local.get $pc) (i32.const 8)) (local.get $end)) (then (unreachable)))
     (if (i32.ge_u (local.get $sp) (global.get $DEPTH)) (then (unreachable)))
@@ -65,24 +71,32 @@
     (if (i32.lt_u (local.get $sp) (i32.const 2)) (then (unreachable)))
     (call $slot (i32.sub (local.get $sp) (i32.const 2))))
 
+  ;; Opcode 2, add: pop b and a, push a + b (wrapping). Traps if fewer than
+  ;; two values are on the stack.
   (func $op_add (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (local $a i32)
     (local.set $a (call $pair (local.get $sp)))
     (i64.store (local.get $a) (i64.add (i64.load (local.get $a)) (i64.load offset=8 (local.get $a))))
     (return_call $dispatch (local.get $pc) (i32.sub (local.get $sp) (i32.const 1)) (local.get $end)))
 
+  ;; Opcode 3, sub: pop b and a, push a - b (wrapping). Traps if fewer than
+  ;; two values are on the stack.
   (func $op_sub (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (local $a i32)
     (local.set $a (call $pair (local.get $sp)))
     (i64.store (local.get $a) (i64.sub (i64.load (local.get $a)) (i64.load offset=8 (local.get $a))))
     (return_call $dispatch (local.get $pc) (i32.sub (local.get $sp) (i32.const 1)) (local.get $end)))
 
+  ;; Opcode 4, mul: pop b and a, push a * b (wrapping). Traps if fewer than
+  ;; two values are on the stack.
   (func $op_mul (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (local $a i32)
     (local.set $a (call $pair (local.get $sp)))
     (i64.store (local.get $a) (i64.mul (i64.load (local.get $a)) (i64.load offset=8 (local.get $a))))
     (return_call $dispatch (local.get $pc) (i32.sub (local.get $sp) (i32.const 1)) (local.get $end)))
 
+  ;; Opcode 5, div: pop b and a, push a / b (signed). Throws $div_by_zero when
+  ;; b is 0; traps if fewer than two values are on the stack.
   (func $op_div (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (local $a i32)
     (local.set $a (call $pair (local.get $sp)))
@@ -91,6 +105,8 @@
     (i64.store (local.get $a) (i64.div_s (i64.load (local.get $a)) (i64.load offset=8 (local.get $a))))
     (return_call $dispatch (local.get $pc) (i32.sub (local.get $sp) (i32.const 1)) (local.get $end)))
 
+  ;; Opcode 6, dup: push a copy of the top value. Traps if the stack is empty
+  ;; or full.
   (func $op_dup (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (local $t i32)
     (local.set $t (call $top (local.get $sp)))
@@ -98,6 +114,8 @@
     (i64.store offset=8 (local.get $t) (i64.load (local.get $t)))
     (return_call $dispatch (local.get $pc) (i32.add (local.get $sp) (i32.const 1)) (local.get $end)))
 
+  ;; Opcode 7, swap: exchange the top two values. Traps if fewer than two
+  ;; values are on the stack.
   (func $op_swap (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (local $a i32) (local $tmp i64)
     (local.set $a (call $pair (local.get $sp)))
@@ -106,6 +124,10 @@
     (i64.store offset=8 (local.get $a) (local.get $tmp))
     (return_call $dispatch (local.get $pc) (local.get $sp) (local.get $end)))
 
+  ;; Opcode 8, jnz: the next 2 bytes of code are a signed 16-bit offset,
+  ;; relative to the first byte after the offset. Pop the top value and, if it
+  ;; is nonzero, jump by the offset; otherwise fall through. Traps if the
+  ;; offset runs past the end of the code or the stack is empty.
   (func $op_jnz (type $handler) (param $pc i32) (param $sp i32) (param $end i32) (result i64)
     (local $after i32) (local $v i64)
     (local.set $after (i32.add (local.get $pc) (i32.const 2)))
@@ -118,6 +140,10 @@
               (i64.ne (local.get $v) (i64.const 0)))
       (local.get $sp) (local.get $end)))
 
+  ;; Run the program in the $len bytes of bytecode at $code with an empty
+  ;; stack and return its result: the top of the stack when it halts. Returns
+  ;; INT64_MIN if the program divides by zero. Traps on a malformed program
+  ;; (bad opcode, stack underflow or overflow, running off the end of the code).
   (func (export "run") (param $code i32) (param $len i32) (result i64)
     (block $caught
       (return

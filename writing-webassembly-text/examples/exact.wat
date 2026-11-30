@@ -111,6 +111,9 @@
       (br_if $l (i64.ne (local.get $b) (i64.const 0))))
     (i64.shl (local.get $a) (local.get $shift)))
 
+  ;; Greatest common divisor of two signed i64 values, always non-negative;
+  ;; gcd(0, 0) = 0. Traps only when the true result is 2^63, which does not fit
+  ;; in a signed i64 (gcd of INT64_MIN with 0 or with INT64_MIN).
   (func (export "gcd") (param $a i64) (param $b i64) (result i64)
     (local $g i64)
     (local.set $g (call $ugcd (call $abs_u (local.get $a)) (call $abs_u (local.get $b))))
@@ -118,6 +121,12 @@
     (if (i64.lt_s (local.get $g) (i64.const 0)) (then (unreachable)))
     (local.get $g))
 
+  ;; Exact sum of the rationals an/ad and bn/bd, returned as (numerator,
+  ;; denominator) in lowest terms with a positive denominator; the sign lives in
+  ;; the numerator and a zero sum is (0, 1). Either denominator may be negative.
+  ;; Traps if a denominator is zero or if the reduced result does not fit in
+  ;; i64. Intermediate values are held in 128 bits, so it traps only when the
+  ;; true answer overflows.
   (func (export "rat_add") (param $an i64) (param $ad i64) (param $bn i64) (param $bd i64) (result i64 i64)
     (local $a i64) (local $b i64) (local $c i64) (local $d i64)   ;; magnitudes: a/b + c/d
     (local $aneg i32) (local $cneg i32) (local $g i64)

@@ -197,6 +197,19 @@ VM dispatch in [vm.wat](../examples/vm.wat) show working layouts.
   module must avoid the module's data ranges.
 - `data.drop` releases a passive segment after use.
 
+## Comments
+
+```wat
+;; a line comment runs to the end of the line
+(; a block comment (; nests ;) and can sit inside an expression ;)
+(i32.add (local.get $a) (; inline ;) (local.get $b))
+```
+
+An unclosed `(;` is an error. Annotations `(@name ...)` are not comments:
+they carry structured data, and engines may act on them (branch hints). For
+what to write in comments, see
+[comment the intent](../SKILL.md#comment-the-intent).
+
 ## Annotations and custom sections
 
 Wasm 3.0 standardizes `(@name ...)` annotations in the text format; tools

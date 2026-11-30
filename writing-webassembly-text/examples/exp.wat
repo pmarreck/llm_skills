@@ -24,6 +24,9 @@
              (f64.reinterpret_i64 (i64.shl (i64.extend_i32_s (i32.add (local.get $k) (i32.const 1023)))
                                            (i64.const 52)))))
 
+  ;; exp(x) for f64, accurate to within 1 ulp. Returns NaN for NaN input, +inf
+  ;; when x is above about 709.78 (overflow), and +0 when x is below about
+  ;; -745.13 (underflow to zero). Pure computation: touches no memory, never traps.
   (func (export "exp") (param $x f64) (result f64)
     (local $k i32) (local $kd f64) (local $hi f64) (local $lo f64) (local $r f64)
     (local $t f64) (local $c f64) (local $y f64)

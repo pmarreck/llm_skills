@@ -16,6 +16,7 @@
 (module
   (memory (export "memory") 1)
 
+  ;; Exchange the i32 values stored at byte addresses $a and $b.
   (func $swap (param $a i32) (param $b i32)
     (local $t i32)
     (local.set $t (i32.load (local.get $a)))
@@ -61,6 +62,9 @@
       (local.set $i (local.get $child))
       (br $down)))
 
+  ;; Sort the $n signed i32 values at byte address $base in ascending order,
+  ;; in place, in O(n log n) time with O(1) extra space. It is introsort's
+  ;; fallback when quicksort partitioning has gone too deep.
   (func $heapsort (param $base i32) (param $n i32)
     (local $i i32)
     (local.set $i (i32.shr_u (local.get $n) (i32.const 1)))
@@ -119,6 +123,9 @@
           (local.set $hi (local.get $j))))
       (br $again)))
 
+  ;; Sort $len signed i32 values starting at byte address $ptr into ascending
+  ;; order, in place. $ptr should be 4-byte aligned; lengths of 0 and 1 are
+  ;; no-ops. Traps only if the range runs past the end of memory.
   (func (export "sort_i32") (param $ptr i32) (param $len i32)
     (if (i32.lt_u (local.get $len) (i32.const 2)) (then (return)))
     ;; depth limit 2 * floor(log2(len)); 31 - clz(len) is floor(log2(len)).

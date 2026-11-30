@@ -51,6 +51,8 @@
         (br $walk)))
     (local.get $prev))
 
+  ;; Exercise the list code: build [1..n], reverse it to [n..1], and return the
+  ;; sum of (1-based position * value), wrapping in i32. Uses no linear memory.
   (func (export "list_weighted") (param $n i32) (result i32)
     (local $list (ref null $node)) (local $k i32) (local $sum i32)
     (local.set $list (call $reverse (call $range (local.get $n))))
@@ -67,6 +69,8 @@
 
   ;; ---- Arrays ---------------------------------------------------------------
 
+  ;; Exercise GC arrays: fill an array of $n i32 with i*i (0-based) and return
+  ;; their sum, wrapping in i32. Traps if $n is too large to allocate.
   (func (export "array_squares") (param $n i32) (result i32)
     (local $a (ref $i32s)) (local $i i32) (local $sum i32)
     (local.set $a (array.new_default $i32s (local.get $n)))
@@ -140,6 +144,9 @@
         (br $visit)))
     (local.get $best))
 
+  ;; Insert the keys 0 .. $n-1 in ascending order into an unbalanced binary
+  ;; search tree and return its height. Ascending insertion makes a chain, so
+  ;; the result is $n; it demonstrates that depth does not cost call stack.
   (func (export "tree_height") (param $n i32) (result i32)
     (local $root (ref null $tnode)) (local $i i32)
     (block $built
@@ -152,6 +159,10 @@
 
   ;; ---- anyref, i31ref and casts ---------------------------------------------
 
+  ;; Exercise anyref with mixed contents: build an array of $n elements where
+  ;; index i holds an i31ref of i when i mod 3 = 0, a boxed i64 of i * 10^12
+  ;; when i mod 3 = 1, and null otherwise. Return the sum of the i31 values
+  ;; and the boxed values; nulls are skipped.
   (func (export "mixed_sum") (param $n i32) (result i64)
     (local $a (ref $anys)) (local $i i32) (local $sum i64) (local $m i32)
     (local.set $a (array.new_default $anys (local.get $n)))  ;; every element starts null
@@ -187,6 +198,8 @@
         (br $sum_loop)))
     (local.get $sum))
 
+  ;; Round-trip $x through an i31ref: keeps the low 31 bits and sign-extends
+  ;; bit 30, so values outside [-2^30, 2^30) come back changed.
   (func (export "i31_roundtrip") (param $x i32) (result i32)
     (i31.get_s (ref.i31 (local.get $x))))
 )

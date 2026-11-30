@@ -136,6 +136,10 @@
         (br $tail)))
     (local.get $sum))
 
+  ;; Dot product of two arrays of $n signed 16-bit integers at $a and $b
+  ;; (2 * $n bytes each, any alignment), returned as an exact i64 sum of the
+  ;; products. Handles the one i32 overflow case of the SIMD dot instruction.
+  ;; Reads only; traps if either array runs past the end of memory.
   (func (export "dot_i16") (param $a i32) (param $b i32) (param $n i32) (result i64)
     (local $acc v128) (local $wraps v128) (local $d v128) (local $i i32) (local $sum i64)
     (local $blocks i32)
@@ -181,6 +185,10 @@
     (i32.add (i32.add (local.get $n) (i32.const 48))
              (i32.and (i32.shr_s (i32.sub (i32.const 9) (local.get $n)) (i32.const 31)) (i32.const 39))))
 
+  ;; Write the lowercase hex encoding of the $len bytes at $src to $dst, two
+  ;; ASCII digits per input byte and no terminator, so $dst needs 2 * $len
+  ;; bytes. The ranges must not overlap. Any alignment and length; full
+  ;; 16-byte blocks use SIMD and the remainder is done byte by byte.
   (func (export "hex_encode") (param $src i32) (param $len i32) (param $dst i32)
     (local $v v128) (local $hi v128) (local $lo v128) (local $end i32) (local $byte i32)
     (local.set $end (i32.add (local.get $src) (local.get $len)))

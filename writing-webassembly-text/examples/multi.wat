@@ -13,9 +13,14 @@
   (memory $small (export "small") 1)
   (memory $big (export "big") i64 1)
 
+  ;; Copy $len bytes from the 32-bit memory at $src into the 64-bit memory at
+  ;; $dst. Traps if either range is out of bounds for its memory.
   (func (export "copy_to_big") (param $src i32) (param $dst i64) (param $len i32)
     (memory.copy $big $small (local.get $dst) (local.get $src) (local.get $len)))
 
+  ;; Sum the bytes in the 64-bit memory range [$ptr, $ptr + $len), each read as
+  ;; an unsigned byte, and return the total as i64. Reads only; traps if the
+  ;; range runs past the end of the memory.
   (func (export "sum_big") (param $ptr i64) (param $len i64) (result i64)
     (local $end i64) (local $sum i64)
     (local.set $end (i64.add (local.get $ptr) (local.get $len)))

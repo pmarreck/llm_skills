@@ -6,6 +6,11 @@
 # For examples/NAME.wat the tests live in examples/tests/NAME/:
 # - each *.wast file holds assertions (and probe modules) that run after the
 #   unchanged example module, which is registered under the import name "m";
+# - a test that instantiates the module itself, for example once per thread,
+#   marks each place with a line `;; @include-example`; the module text replaces
+#   those lines and is not prepended;
+# - every engine run is limited to CHECK_TIMEOUT seconds (default 300), so a
+#   deadlocked threaded test fails instead of hanging;
 # - a *.wast file whose first line is `;; fuel-budget: N` also runs under
 #   `wasmtime wast -W fuel=N`: a deterministic cost check (fuel counts
 #   instructions) that fails when a fast path stops firing. The budget covers
@@ -22,6 +27,7 @@ export HOME=${HOME:-${TMPDIR:-/tmp}}   # wasmtime keeps its compilation cache un
 work=$(mktemp -d "${TMPDIR:-/tmp}/check-examples.XXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 
+limit=${CHECK_TIMEOUT:-300}
 failures=0 passes=0
 pass() { passes=$((passes + 1)); printf 'ok   %s\n' "$1"; }
 fail() { failures=$((failures + 1)); printf 'FAIL %s\n' "$1"; [ -s "$work/out" ] && sed 's/^/     /' "$work/out" | head -12; return 0; }
@@ -38,12 +44,16 @@ for module in "$examples"/*.wat; do
 	for test in "$tests"/*.wast; do
 		ran=1
 		label="$name/$(basename "$test" .wast)"
-		{ cat "$module"; printf '\n(register "m")\n'; cat "$test"; } > "$work/run.wast"
-		if wasmtime wast "$work/run.wast" > "$work/out" 2>&1; then pass "$label (wasmtime)"; else fail "$label (wasmtime)"; fi
-		if node "$node_runner" "$work/run.wast" > "$work/out" 2>&1; then pass "$label (node $(node --version))"; else fail "$label (node)"; fi
+		if grep -q '^[[:space:]]*;; @include-example[[:space:]]*$' "$test"; then
+			awk 'FNR == NR { text = text $0 "\n"; next } /^[[:space:]]*;; @include-example[[:space:]]*$/ { printf "%s", text; next } { print }' "$module" "$test" > "$work/run.wast"
+		else
+			{ cat "$module"; printf '\n(register "m")\n'; cat "$test"; } > "$work/run.wast"
+		fi
+		if timeout "$limit" wasmtime wast "$work/run.wast" > "$work/out" 2>&1; then pass "$label (wasmtime)"; else fail "$label (wasmtime)"; fi
+		if timeout "$limit" node "$node_runner" "$work/run.wast" > "$work/out" 2>&1; then pass "$label (node $(node --version))"; else fail "$label (node)"; fi
 		budget=$(sed -n '1s/^;; fuel-budget: \([0-9][0-9]*\)$/\1/p' "$test")
 		if [ -n "$budget" ]; then
-			if wasmtime wast -W fuel="$budget" "$work/run.wast" > "$work/out" 2>&1; then pass "$label (wasmtime, fuel <= $budget)"; else fail "$label (wasmtime, fuel <= $budget)"; fi
+			if timeout "$limit" wasmtime wast -W fuel="$budget" "$work/run.wast" > "$work/out" 2>&1; then pass "$label (wasmtime, fuel <= $budget)"; else fail "$label (wasmtime, fuel <= $budget)"; fi
 		fi
 	done
 	if [ -f "$tests/args" ]; then

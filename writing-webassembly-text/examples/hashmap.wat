@@ -21,6 +21,8 @@
   (global $cap (mut i32) (i32.const 16))   ;; a power of two
   (global $len (mut i32) (i32.const 0))
 
+  ;; Murmur3 32-bit finalizer: scramble the key so that every input bit
+  ;; affects the low bits that select the home slot.
   (func $hash (param $k i32) (result i32)
     (local.set $k (i32.xor (local.get $k) (i32.shr_u (local.get $k) (i32.const 16))))
     (local.set $k (i32.mul (local.get $k) (i32.const 0x85EBCA6B)))
@@ -28,6 +30,7 @@
     (local.set $k (i32.mul (local.get $k) (i32.const 0xC2B2AE35)))
     (i32.xor (local.get $k) (i32.shr_u (local.get $k) (i32.const 16))))
 
+  ;; Address of slot $i in the table starting at $base (slots are 12 bytes).
   (func $slot (param $base i32) (param $i i32) (result i32)
     (i32.add (local.get $base) (i32.mul (local.get $i) (i32.const 12))))
 
@@ -86,6 +89,9 @@
       (br $probe))
     (unreachable))
 
+  ;; Double the table capacity. Rehash every entry into zeroed scratch space
+  ;; just past the old table, then move the new table down over the old one
+  ;; and update the capacity. Traps if memory cannot grow to hold the scratch.
   (func $grow
     (local $newcap i32) (local $scratch i32) (local $bytes i32) (local $i i32) (local $s i32)
     (local.set $newcap (i32.shl (global.get $cap) (i32.const 1)))
@@ -102,6 +108,9 @@
     (memory.copy (global.get $table) (local.get $scratch) (local.get $bytes))
     (global.set $cap (local.get $newcap)))
 
+  ;; Set the value for key $k to $v, inserting the key if it is new. Doubles
+  ;; the table first when the insertion would push the load factor over 7/8.
+  ;; Traps only if memory cannot grow.
   (func (export "map_put") (param $k i32) (param $v i32)
     ;; Keep the load factor at or below 7/8.
     (if (i32.gt_u (i32.mul (i32.add (global.get $len) (i32.const 1)) (i32.const 8))
@@ -110,6 +119,7 @@
     (global.set $len (i32.add (global.get $len)
       (call $insert (global.get $table) (global.get $cap) (local.get $k) (local.get $v)))))
 
+  ;; Look up key $k. Returns (1, value) if present and (0, 0) if absent.
   (func (export "map_get") (param $k i32) (result i32 i32)
     (local $s i32)
     (local.set $s (call $find (local.get $k)))
@@ -117,6 +127,8 @@
       (then (i32.const 1) (i32.load offset=4 (local.get $s)))
       (else (i32.const 0) (i32.const 0))))
 
+  ;; Delete key $k. Returns 1 if it was present and removed, 0 if absent.
+  ;; Later entries in the probe run are shifted back so no tombstone is left.
   (func (export "map_del") (param $k i32) (result i32)
     (local $s i32) (local $mask i32) (local $i i32) (local $next i32) (local $nd i32)
     (local.set $s (call $find (local.get $k)))
@@ -140,9 +152,13 @@
       (br $shift))
     (unreachable))
 
+  ;; Number of keys currently in the map.
   (func (export "map_len") (result i32) (global.get $len))
 
   ;; The initial table must be zeroed memory; a fresh memory already is.
   (start $init)
+  ;; Start function, run once at instantiation: grow memory if needed so it
+  ;; covers the initial table. Fresh memory is zero, which already means
+  ;; "every slot empty", so nothing is written.
   (func $init (call $ensure (call $slot (global.get $table) (global.get $cap))))
 )

@@ -1,6 +1,6 @@
 ---
 name: writing-webassembly-text
-description: Use when hand-writing WebAssembly text (WAT, .wat files) or WAST test scripts directly, with a text-to-binary converter as the only build step. Covers WebAssembly 3.0 GC (struct, array, i31ref, casts), SIMD (v128, relaxed SIMD), wasm32 versus wasm64 (memory64), multiple memories, tail calls, exceptions, WASI preview 1 from bare WAT, linear-memory arenas and allocators, linked lists, red-black trees, hash tables, sorting, UTF-8 and UTF-16 processing, exact integer math (rationals, fixed-point decimals, rounding modes, 128-bit arithmetic), transcendentals, arm64 and amd64 lowering, and portability across wasmtime, V8 (Node, Chrome) and Safari. For compiling Rust or C to Wasm, WASI capabilities or embedding a runtime, use writing-webassembly.
+description: Use when hand-writing WebAssembly text (WAT, .wat files) or WAST test scripts directly, with a text-to-binary converter as the only build step. Covers WebAssembly 3.0 GC (struct, array, i31ref, casts), SIMD (v128, relaxed SIMD), wasm32 versus wasm64 (memory64), multiple memories, tail calls, exceptions, threads (shared memory, atomics, wait/notify), WASI preview 1 from bare WAT, linear-memory arenas and allocators, linked lists, red-black trees, hash tables, sorting, UTF-8 and UTF-16 processing, exact integer math (rationals, fixed-point decimals, rounding modes, 128-bit arithmetic), transcendentals, arm64 and amd64 lowering, and portability across wasmtime, V8 (Node, Chrome) and Safari. For compiling Rust or C to Wasm, WASI capabilities or embedding a runtime, use writing-webassembly.
 ---
 
 # Writing WebAssembly text
@@ -24,9 +24,11 @@ Review after: **2027-02-28**. Engine support moves monthly; re-verify the
    relaxed SIMD and typed function references, but engines differ: stable
    Safari has no memory64 and V8 rejects wide arithmetic. Use only what every
    target runs. See [platforms](references/platforms.md).
-2. **Write the layout before the code.** Put a memory map comment at the top
-   (which byte ranges hold what) and declare types, then functions. Most bugs
-   in hand-written modules are two pieces of code disagreeing about a layout.
+2. **Write the layout and the intent before the code.** Put a memory map
+   comment at the top (which byte ranges hold what) and declare types, then
+   functions, each with a comment saying what it is for. Most bugs in
+   hand-written modules are two pieces of code disagreeing about a layout. See
+   [comment the intent](#comment-the-intent).
 3. **Convert and validate with the targets' features**:
    `wasm-tools parse m.wat -o m.wasm` and `wasm-tools validate -f FEATURES m.wat`.
    The default feature set is everything at phase 4 or later, which is broader
@@ -34,7 +36,9 @@ Review after: **2027-02-28**. Engine support moves monthly; re-verify the
 4. **Test behavior with WAST in every engine you can run.** Load the unchanged
    module, then assert on its exports: `wasmtime wast` and
    [`scripts/run-wast-node.mjs`](scripts/run-wast-node.mjs) (V8). Compute
-   expected values with an independent oracle, never by hand.
+   expected values with an independent oracle, never by hand. Threaded code
+   too: WAST `(thread ...)` and `(wait ...)` blocks run on real threads in both
+   runners ([testing threaded code](references/threads.md#testing-threaded-code)).
 5. **Measure before optimizing, on realistic input, in each engine.**
    [`scripts/bench-wat`](scripts/bench-wat) times a module under a probe. Then
    inspect the machine code for both arm64 and amd64 lowering, and guard each
@@ -92,10 +96,43 @@ to the details.
 | Recursion depth | Engines allow roughly 20,000 to 150,000 frames, fewer in baseline tiers. Recurse only to a depth bounded by log(n). [platforms](references/platforms.md#limits) |
 | SIMD overflow | Narrow lane accumulators wrap silently; `i32x4.dot_i16x8_s` wraps at (-32768)^2 * 2. Flush or widen on a schedule. [SIMD](references/simd.md#accumulators-and-overflow) |
 | Memory growth | `memory.size` * 65536 wraps to 0 in i32 at 4 GiB; `memory.grow` returns -1 on failure; memory never shrinks. [memory](references/memory-and-data-structures.md#linear-memory) |
+| Threads and data segments | Each thread instantiates the module, and every instantiation re-applies active data segments over live shared memory. Keep mutable shared state in zeroed memory; copy constant tables once behind an atomic flag. [threads](references/threads.md#the-model) |
+| Atomics | Must be naturally aligned or they trap; all are sequentially consistent; every `wait` belongs in a loop that rechecks its condition; a browser's main thread may not `wait`. [threads](references/threads.md#instructions) |
 | Floats | NaN payload and sign bits, and relaxed-SIMD results, differ across engines and CPUs; core Wasm has no FMA. [numerics](references/numerics.md#floating-point) |
 | JavaScript boundary | i64 crosses as BigInt; v128 cannot cross at all; multiple results arrive as an array. [platforms](references/platforms.md#the-javascript-boundary) |
 | Dead fast paths | A vector test that never succeeds still gives correct results, so functional tests pass. Assert the cost with a fuel budget. [testing](references/testing-and-tooling.md#cost-budgets-with-fuel) |
 | `wasmtime wast` gaps | `wasmtime wast` does not fail when a bare `(invoke ...)` traps, and ignores `-W max-memory-size` and other store limits. Write setup calls as `assert_return`, and also run the Node runner. [testing](references/testing-and-tooling.md#wast) |
+
+## Comment the intent
+
+WAT records what the machine does and nothing about why. Write the intent
+next to the code, generously, so that a person or agent reading it later knows
+what it was trying to do, can check the code against that, and can fix it
+without guessing. In this skill's runs, models without it wrote 0.09 comment
+lines per code line and left 62% of functions without one. One skill-guided
+validator labeled a loop ";; 16-byte loop" and dropped the mask that made the
+loop work; a comment saying what the loop tests would have exposed that in
+review.
+
+- **Module header:** what the module is for, how a host uses it (imports,
+  entry points, threads), the memory map, and the techniques used, with their
+  sources and measurements.
+- **Every function:** what it does and why it exists, then its contract where
+  not obvious: what parameters and results mean (units, ranges),
+  preconditions (alignment, sizes, non-overlap), which memory it reads and
+  writes, and when it traps or reports failure.
+- **Before each non-obvious step:** the goal of the next lines ("leave when any
+  of these 16 bytes has its high bit set"), not a translation of them ("load
+  and test").
+- **Every invariant the code relies on:** why a value cannot overflow, why a
+  wait sits in a loop, why an order of operations matters.
+- **Every constant whose meaning is not obvious:** what it is and where it came
+  from.
+- **Change comments in the same edit as the code.** A stale comment misleads
+  more than a missing one.
+
+[threads.wat](examples/threads.wat) shows the style, and every example follows
+it: the contract test fails if a function has no intent comment.
 
 ## Reference map
 
@@ -109,6 +146,7 @@ Read only what the task needs.
 | Integer semantics, 128-bit math, rationals, fixed point, rounding modes, floats, transcendentals, integer-only math | [numerics.md](references/numerics.md) |
 | UTF-8 validation, UTF-16, ASCII fast paths, scanning, hex and base64, number formatting | [text-and-binary.md](references/text-and-binary.md) |
 | Memory layout, arenas, allocators, linked lists, trees, hash tables, sorting | [memory-and-data-structures.md](references/memory-and-data-structures.md) |
+| Shared memory, atomics, wait/notify, mutexes and barriers, hosts for threads, testing threaded code | [threads.md](references/threads.md) |
 | Standards, engine support, wasm32 versus wasm64, WASI, limits, the JavaScript boundary | [platforms.md](references/platforms.md) |
 | Engine tiers, measured results, arm64 and amd64 lowering, reading machine code | [performance.md](references/performance.md) |
 | Converters, validation, WAST patterns, the Node runner, fuzzing, debugging, profiling | [testing-and-tooling.md](references/testing-and-tooling.md) |
@@ -132,6 +170,7 @@ Each module is tested by the files in `examples/tests/NAME/`.
 | [vm.wat](examples/vm.wat) | Typed function-reference dispatch table, threaded code with `return_call_ref`, `try_table` |
 | [multi.wat](examples/multi.wat) | Two memories, 32-bit and 64-bit, and `memory.copy` between them |
 | [hello.wat](examples/hello.wat) | A WASI preview 1 command: `fd_write` iovecs, `args_sizes_get`, `proc_exit` |
+| [threads.wat](examples/threads.wat) | Shared memory imported by one instance per thread: atomic counter, three-state futex mutex, generation barrier, atomic accumulation, ids that survive late-joining threads; tested on real threads in both engines |
 
 [`examples/bench/`](examples/bench/) holds the probes behind the measurements
 in [performance](references/performance.md).

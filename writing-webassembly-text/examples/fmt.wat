@@ -21,6 +21,11 @@
   (global $PAIRS i32 (i32.const 256))
   (global $SCRATCH i32 (i32.const 512))   ;; 20-byte buffer, filled from the end
 
+  ;; Write the signed value $x as decimal ASCII (with a leading '-' when
+  ;; negative, no padding and no terminator) at $dst and return the number of
+  ;; bytes written, at most 20. $dst needs room for that many bytes. Handles
+  ;; the full i64 range including INT64_MIN. Uses the scratch buffer at 512..531
+  ;; as workspace, so $dst should not overlap it.
   (func (export "i64_to_dec") (param $x i64) (param $dst i32) (result i32)
     (local $m i64) (local $p i32) (local $neg i32) (local $len i32) (local $r i32)
     (local.set $neg (i64.lt_s (local.get $x) (i64.const 0)))
@@ -51,6 +56,10 @@
     (memory.copy (local.get $dst) (local.get $p) (local.get $len))
     (local.get $len))
 
+  ;; Parse the $len bytes at $src as a decimal i64 with an optional '+' or '-'
+  ;; sign. Returns (value, 1) on success and (0, 0) on failure. Failure means
+  ;; an empty string, a sign with no digits, any non-digit byte, or a value
+  ;; outside the i64 range (INT64_MIN is accepted). Only reads memory.
   (func (export "parse_dec") (param $src i32) (param $len i32) (result i64 i32)
     (local $end i32) (local $neg i32) (local $c i32) (local $v i64) (local $limit i64) (local $d i64)
     (local.set $end (i32.add (local.get $src) (local.get $len)))

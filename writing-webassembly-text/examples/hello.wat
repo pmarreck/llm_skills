@@ -48,6 +48,8 @@
       (br_if $digits (local.tee $n (i32.div_u (local.get $n) (i32.const 10)))))
     (local.get $len))
 
+  ;; Command entry point: print the greeting, then print "argc=N" where N is the
+  ;; argument count, then exit with N as the status. Traps if a WASI call fails.
   (func (export "_start")
     (local $argc i32) (local $len i32)
     (call $print (i32.const 64) (i32.const 13))

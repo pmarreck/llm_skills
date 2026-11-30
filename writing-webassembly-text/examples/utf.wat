@@ -25,6 +25,11 @@
 (module
   (memory (export "memory") 1)
 
+  ;; Return 1 if the $len bytes at $ptr are well-formed UTF-8 (per the Unicode
+  ;; Standard: no overlongs, surrogates, code points above U+10FFFF, stray
+  ;; continuation bytes or truncated sequences), else 0. An empty range is
+  ;; valid. Reads only within the range, any alignment; never traps for a
+  ;; range inside memory.
   (func (export "utf8_valid") (param $ptr i32) (param $len i32) (result i32)
     (local $end i32) (local $b i32) (local $lo i32) (local $hi i32) (local $retry i32)
     (local.set $end (i32.add (local.get $ptr) (local.get $len)))
@@ -100,6 +105,11 @@
       (return (i32.const 0)))
     (unreachable))  ;; the loop only exits by return
 
+  ;; Convert $units UTF-16LE code units at $src (2 * $units bytes) to UTF-8 at
+  ;; $dst and return the number of UTF-8 bytes written, or -1 if the input has
+  ;; an unpaired surrogate. On -1 the output written so far is partial and
+  ;; should be discarded. $dst needs up to 3 * $units bytes and must not
+  ;; overlap the source. Any alignment.
   (func (export "utf16_to_utf8") (param $src i32) (param $units i32) (param $dst i32) (result i32)
     (local $end i32) (local $start i32) (local $u i32) (local $low i32) (local $cp i32) (local $v v128)
     (local.set $end (i32.add (local.get $src) (i32.shl (local.get $units) (i32.const 1))))
