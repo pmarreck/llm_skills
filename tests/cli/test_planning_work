@@ -90,6 +90,18 @@ grep -q "plan-retire" "$sandbox/out" || fail "done overflow names plan-retire"
 [ $? -ne 0 ] || fail "oversize plan must lint non-zero"
 grep -q "bytes" "$sandbox/out" || fail "oversize diagnostic mentions bytes"
 
+# --stats reports counts for reminders and never judges: open items are not
+# limited. "open" counts top-level open items; nested steps are "open_nested".
+printf '# PLAN\n\n## A\n- [ ] o1\n\t- [ ] o1 step\n- [ ] o2\n- [ ] o3\n- [x] d1\n- [x] d2\n' > "$sandbox/open.md"
+stats=$("$scripts/plan-lint" --stats "$sandbox/open.md")
+assert_equal "--stats exits 0 even for a plan lint would reject" "0" "$?"
+assert_equal "--stats reports counts as one JSON line" \
+	"{\"open\":3,\"open_nested\":1,\"done_retirable\":2,\"bytes\":$(wc -c < "$sandbox/open.md" | tr -d ' ')}" "$stats"
+{ printf '# PLAN\n\n## A\n'; for i in $(seq 1 500); do printf -- '- [ ] o%s\n' "$i"; done; } > "$sandbox/many.md"
+"$scripts/plan-lint" "$sandbox/many.md" > /dev/null 2>&1 || fail "many open items are not a lint failure"
+assert_equal "--stats counts many open items" "500" \
+	"$("$scripts/plan-lint" --stats "$sandbox/many.md" | sed 's/.*"open":\([0-9]*\).*/\1/')"
+
 # --- 3. plan-unwrap ----------------------------------------------------------
 cat > "$sandbox/wrapped.md" <<'EOF'
 # PLAN

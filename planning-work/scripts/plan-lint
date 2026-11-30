@@ -3,7 +3,10 @@
 -- one-line checkboxes, that is oversize, or that holds more completed items
 -- than plan-retire would keep. Exit 1 with one "file:line: kind: text" line
 -- per problem; exit 2 on a usage error.
--- Usage: plan-lint [--classify] [--max-bytes N] [--max-done N] [--max-preamble N] [PLAN.md]
+-- --stats instead prints one JSON line of counts and exits 0: it informs
+-- reminders (such as an agent hook nudging when many items are open) and
+-- never judges. The number of open items is deliberately not limited.
+-- Usage: plan-lint [--classify | --stats] [--max-bytes N] [--max-done N] [--max-preamble N] [PLAN.md]
 local dir = (arg[0]:match("^(.*)/[^/]*$") or ".")
 package.path = dir .. "/?.lua;" .. package.path
 local lib = require("plan_lib")
@@ -11,7 +14,7 @@ local lib = require("plan_lib")
 local DEFAULT_MAX_BYTES = 65536
 local DEFAULT_MAX_DONE = 10
 local DEFAULT_MAX_PREAMBLE = 5
-local USAGE = "usage: plan-lint [--classify] [--max-bytes N] [--max-done N] [--max-preamble N] [PLAN.md]"
+local USAGE = "usage: plan-lint [--classify | --stats] [--max-bytes N] [--max-done N] [--max-preamble N] [PLAN.md]"
 local VIOLATIONS = { continuation = true, bullet = true, prose = true, quote = true, fence = true }
 
 local function usage(msg)
@@ -19,12 +22,13 @@ local function usage(msg)
 	os.exit(2)
 end
 
-local path, classify = "PLAN.md", false
+local path, classify, stats = "PLAN.md", false, false
 local limits = { ["--max-bytes"] = DEFAULT_MAX_BYTES, ["--max-done"] = DEFAULT_MAX_DONE, ["--max-preamble"] = DEFAULT_MAX_PREAMBLE }
 local i = 1
 while i <= #arg do
 	local a = arg[i]
 	if a == "--classify" then classify = true
+	elseif a == "--stats" then stats = true
 	elseif limits[a] then
 		local n = tonumber(arg[i + 1] or "")
 		if not n or n < 0 or n % 1 ~= 0 then usage(a .. " needs a non-negative integer") end
@@ -43,8 +47,24 @@ local lines, text = lib.read_lines(path)
 if not lines then usage("cannot read " .. path) end
 local kinds = lib.classify(lines)
 
+if classify and stats then usage("--classify and --stats are exclusive") end
 if classify then
 	for n, line in ipairs(lines) do io.write(kinds[n], "\t", line, "\n") end
+	os.exit(0)
+end
+if stats then
+	-- "open" counts top-level open items, the plan's own list; "open_nested"
+	-- counts open steps beneath them. "done_retirable" is what plan-retire
+	-- could move. Numbers only, so no JSON escaping is needed.
+	local items = lib.items(lines, kinds)
+	local open, nested = 0, 0
+	for _, item in ipairs(items) do
+		if not item.done then
+			if item.parent then nested = nested + 1 else open = open + 1 end
+		end
+	end
+	io.write(string.format('{"open":%d,"open_nested":%d,"done_retirable":%d,"bytes":%d}\n',
+		open, nested, #lib.retirable(items), #text))
 	os.exit(0)
 end
 

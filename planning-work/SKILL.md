@@ -126,6 +126,12 @@ replaced, keeping the target's permission bits.
   (default 10) are retirable. It counts exactly what `plan-retire` can move,
   so `plan-retire --keep N` always satisfies `plan-lint --max-done N`.
   `--classify` prints each line's kind for debugging.
+- `scripts/plan-lint --stats PLAN.md` prints one JSON line of counts and
+  exits 0: `open` (top-level open items), `open_nested` (open steps beneath
+  them), `done_retirable` and `bytes`. It never fails on them. The number of
+  open items is deliberately not limited. A reminder (such as an agent hook,
+  at most hourly) shows the count when it grows large: close or retire items
+  before adding more.
 
 ## Routine
 
