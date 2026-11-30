@@ -115,6 +115,25 @@ can serve all local projects without adding a cache URL to every flake. A
 trusted signing key allows its holder to supply store objects, so verify the
 cache and key before trusting them.
 
+```bash
+nix config show | rg '^(substituters|trusted-public-keys) ='
+nix path-info --store "$CACHE_URL" "$KNOWN_PUBLISHED_STORE_PATH"
+```
+
+The second command checks metadata, not a successful substitution. To prove a
+cache hit, use `nix copy --from "$CACHE_URL" --to "$EMPTY_DISPOSABLE_STORE"
+"$KNOWN_PUBLISHED_STORE_PATH"` with the trusted signing key and the consumer's
+read credentials configured securely, then inspect the downloaded output.
+Use a genuinely empty, disposable store and retain normal signature checks.
+Record the producer commit, target, consumer platform and result. A producer
+and consumer on the same host sharing `/nix/store` do not prove a cache hit.
+
+Nix identifies builds by derivation inputs, including the declared build system
+and target. Use the project's actual cross-target contract rather than a
+hand-written cache namespace per platform. CPU-specific choices must also be
+explicit inputs to the derivation; host auto-detection hidden from the
+derivation can make identical-looking cache keys yield incompatible binaries.
+
 An ordinary GitHub-hosted runner cannot use a tailnet-only cache merely because
 its project has Mechatron CI. For public deploys, coordinate a separately
 reviewed, reachable cache or authenticated network access with the
