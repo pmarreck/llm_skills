@@ -96,6 +96,34 @@ or reformat a badge URL.
    JSON form for agents; it is a private Tailscale operations API, never a
    README link.
 
+## Binary cache and remote consumers
+
+Do not equate a successful CI build with a published binary cache entry. The
+worker and local builds share the host's Nix store, which can reuse outputs on
+that machine. A separate authenticated Attic cache exists for the private
+network, but the worker's cache push was deliberately disabled pending CPU
+portability review. Check deployed configuration and current infrastructure
+policy before claiming publication is enabled; do not enable fleet-wide
+publication just to make a project pass.
+
+For a machine intended to use the private cache, inspect `nix config show` for
+its effective substituters and trusted public keys, then ask the infrastructure
+owner to verify reachability, read authorization, and an actual cache hit for a
+known published path. Credentials belong in protected host configuration, never
+in a flake, repository, log, or public documentation. Host-level configuration
+can serve all local projects without adding a cache URL to every flake. A
+trusted signing key allows its holder to supply store objects, so verify the
+cache and key before trusting them.
+
+An ordinary GitHub-hosted runner cannot use a tailnet-only cache merely because
+its project has Mechatron CI. For public deploys, coordinate a separately
+reviewed, reachable cache or authenticated network access with the
+infrastructure owner. Keep private artifacts and their transitive closure out
+of public caches, establish CPU/architecture portability, and verify both
+publication and substitution on an independent consumer before declaring it
+working. Do not expose the private cache publicly or publish private contents
+without an explicit security and visibility decision.
+
 ## Boundaries
 
 - Mechatron accepts only HMAC-signed pushes to `yolo`, `master`, or `main` for
