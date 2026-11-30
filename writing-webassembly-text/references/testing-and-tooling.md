@@ -66,11 +66,14 @@ Runners:
   the same `-W` flags as `wasmtime run`. Its `assert_trap` matches the message
   as a substring, so `""` accepts any trap. It provides the `spectest` host
   module (`print_i32` and friends) for printf-style debugging.
-  **It does not fail when a bare `(invoke ...)` traps** (wasmtime 50.0.1,
-  [wasmtime#15475](https://github.com/bytecodealliance/wasmtime/issues/15475)):
-  a trapping setup step passes silently. Write setup calls as `assert_return`
-  or `assert_trap`, or also run the script in the Node runner, which reports
-  the trap. **It also ignores `-W max-memory-size`, `-W max-table-elements`
+  **It does not fail when a bare `(invoke ...)` traps**
+  ([wasmtime#15475](https://github.com/bytecodealliance/wasmtime/issues/15475)):
+  a trapping setup step passes silently. Seen in 50.0.1; 51.0.0 predates the
+  fix ([#15480](https://github.com/bytecodealliance/wasmtime/pull/15480),
+  merged 2026-11-30), so expect it in every release through 51. Write setup
+  calls as `assert_return` or `assert_trap` regardless: they state the
+  expectation and work on every version. The Node runner also reports the
+  trap. **It also ignores `-W max-memory-size`, `-W max-table-elements`
   and the other store limits** that `wasmtime run` applies
   ([wasmtime#15476](https://github.com/bytecodealliance/wasmtime/issues/15476)),
   so test growth failure with `wasmtime run` or with a 64-bit memory grown past
