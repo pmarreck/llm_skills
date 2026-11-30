@@ -9,7 +9,7 @@ binaryen 133 and Node 24.22.
 |---|---|---|
 | `wasm-tools parse m.wat -o m.wasm` | yes, every 3.0 feature and current proposals | **Use this.** Keeps `$names` in a name section by default; `--generate-dwarf lines` maps machine code back to `.wat` lines |
 | binaryen `wasm-as -all m.wat -o m.wasm` | yes, including GC | needs `-all` or explicit `--enable-*` flags for GC, memory64 and exceptions |
-| wabt `wat2wasm m.wat` | partially | **could not parse the GC example even with `--enable-all`**; omits names unless `--debug-names`; fine for 2.0-era modules |
+| wabt `wat2wasm m.wat` | partially | **could not parse the GC example even with `--enable-all`** (GC is not among its supported proposals); omits names unless `--debug-names`; fine for 2.0-era modules |
 | wasmtime | runs `.wat` directly | `wasmtime run m.wat`, `wasmtime wast`, `wasmtime explore` all take text |
 
 Back to text: `wasm-tools print m.wasm` (`--name-unnamed` invents names).
@@ -67,9 +67,14 @@ Runners:
   as a substring, so `""` accepts any trap. It provides the `spectest` host
   module (`print_i32` and friends) for printf-style debugging.
   **It does not fail when a bare `(invoke ...)` traps** (wasmtime 50.0.1,
-  checked 2026-11-29): a trapping setup step passes silently. Write setup
-  calls as `assert_return` or `assert_trap`, or also run the script in the
-  Node runner, which reports the trap.
+  [wasmtime#15475](https://github.com/bytecodealliance/wasmtime/issues/15475)):
+  a trapping setup step passes silently. Write setup calls as `assert_return`
+  or `assert_trap`, or also run the script in the Node runner, which reports
+  the trap. **It also ignores `-W max-memory-size`, `-W max-table-elements`
+  and the other store limits** that `wasmtime run` applies
+  ([wasmtime#15476](https://github.com/bytecodealliance/wasmtime/issues/15476)),
+  so test growth failure with `wasmtime run` or with a 64-bit memory grown past
+  what the host can reserve. `-W fuel` is applied.
 - [`scripts/run-wast-node.mjs`](../scripts/run-wast-node.mjs) executes the
   same scripts in V8. It converts with `wasm-tools json-from-wast`, accepts any
   trap for `assert_trap` (V8's messages differ from the spec's), and reports a

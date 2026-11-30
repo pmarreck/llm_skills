@@ -95,7 +95,7 @@ to the details.
 | Floats | NaN payload and sign bits, and relaxed-SIMD results, differ across engines and CPUs; core Wasm has no FMA. [numerics](references/numerics.md#floating-point) |
 | JavaScript boundary | i64 crosses as BigInt; v128 cannot cross at all; multiple results arrive as an array. [platforms](references/platforms.md#the-javascript-boundary) |
 | Dead fast paths | A vector test that never succeeds still gives correct results, so functional tests pass. Assert the cost with a fuel budget. [testing](references/testing-and-tooling.md#cost-budgets-with-fuel) |
-| Bare `invoke` in WAST | `wasmtime wast` does not fail when a bare `(invoke ...)` traps. Write setup calls as `assert_return`, and also run the Node runner. [testing](references/testing-and-tooling.md#wast) |
+| `wasmtime wast` gaps | `wasmtime wast` does not fail when a bare `(invoke ...)` traps, and ignores `-W max-memory-size` and other store limits. Write setup calls as `assert_return`, and also run the Node runner. [testing](references/testing-and-tooling.md#wast) |
 
 ## Reference map
 
