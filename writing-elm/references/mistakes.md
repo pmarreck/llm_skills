@@ -105,6 +105,9 @@ errors with `Decode.errorToString`.
 - `lazy` arguments rebuilt every render.
 - Reorderable lists without `Html.Keyed`.
 - Trusting flags instead of decoding them.
+- Styling or querying the original `Browser.element` mount ID after rendering.
+  Elm patches the mount element into the root of its view. Use an ID or class
+  emitted by the view, or keep a wrapper outside the Elm mount.
 - Expecting a synchronous return value from a port.
 - Ports or kernel code in a package meant for publication.
 - Embedding `Browser.document` or `Browser.application` beside other content;
