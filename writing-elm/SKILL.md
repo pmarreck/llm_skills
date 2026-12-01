@@ -58,6 +58,11 @@ wire it into the checks. Running `elm-review --template ...` without a local
 configuration does not work: the template targets Elm 0.19.1 and fails with
 ELM VERSION MISMATCH.
 
+A public function annotation makes each local type it names part of the module
+interface. Expose the type name or use an inline annotation, including for
+extensible record aliases. Elm can compile while `NoMissingTypeExpose` still
+fails. Expose an opaque custom type by name to keep its constructors private.
+
 **`elm-review --fix-all` deletes code it thinks is unused.** Its `NoUnused`
 fixes remove exports, functions, type aliases and constructors that nothing
 uses yet, and re-run until none remain, so code written ahead of its callers
