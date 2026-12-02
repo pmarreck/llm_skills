@@ -116,6 +116,11 @@ caught this bug only through that test.
   functions. They are asynchronous and not allowed in published packages.
   Unused ports are removed by dead-code elimination, so a port JavaScript
   expects must actually be used in Elm.
+- If a project already links a pure function from optimized Elm, keep it
+  reachable through an Elm entry point. A JavaScript linker reference does
+  not count as a cross-module Elm caller. Leave helpers private when all
+  Elm calls are within their module, so `NoUnused.Exports` passes. Verify
+  the compiler symbol and its calling convention in the build linker.
 - **Custom elements** fit UI-shaped interop (maps, editors, charts): wrap the
   widget as a Web Component and drive it from `view` with properties and
   `Html.Events.on` handlers, keeping data flow declarative.
