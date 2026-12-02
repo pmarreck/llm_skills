@@ -110,6 +110,10 @@ same wrap in torpedo ETA formatting with `truncate`.
   top-level decoder a role in its name, such as `shipDecoder`. This leaves
   `ship` available for the local value in functions that use it. In a browser
   module with a top-level `view`, bind `Switch requestedView ->`.
+- Record aliases define constructors with the alias's name. When a pattern
+  unexpectedly resolves to a record constructor, check the alias names as
+  well as the imports. For example, use `RovOrders` for a record and
+  `UiStation.Rov` for the station variant.
 - A message carries only data its handler uses: `Time.every 1000 (\_ -> Tick)`
   rather than `Tick Time.Posix` with the time ignored.
 
