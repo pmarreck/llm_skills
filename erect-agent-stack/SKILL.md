@@ -28,8 +28,8 @@ and exceptional cases. tmux is only for explicitly requested legacy work.
 ## herdr-core
 
 Project agents run in herdr-core (`hc`), the runtime behind the Herdr
-desktop and phone apps (Peter, 2026-11-30). Inside an hc terminal
-(`HC_TERMINAL_SOCKET` is set) the same `erect-agent-stack` command:
+desktop and phone apps. The `erect-agent-stack` command defaults to herdr-core
+even outside an hc terminal (Peter, 2026-12-02). It:
 
 - reuses the project's live agent (an agent terminal whose folder is the
   project; shells are not agents), refusing two and never relaunching a
@@ -51,16 +51,17 @@ TUI it also refuses when herdr-core cannot be asked. Codex always starts with
 Without an app window the agent gets fresh `herdr.space`/`herdr.tab` labels and
 `--keep`, so the app adopts it as a space when it next opens.
 
-`ERECT_BACKEND=hc` selects this path outside an hc terminal. Inspect with
-`hc ls`, `hc get T`, `hc read T` and `herdr-app ls`; never set `HERDR_ENV`
+Set `ERECT_BACKEND=tui` for an explicitly selected legacy TUI session. Inspect
+with `hc ls`, `hc get T`, `hc read T` and `herdr-app ls`; never set `HERDR_ENV`
 or `HC_TERMINAL_SOCKET` by hand. Move an agent from the TUI with dotfiles
-`herdr-move-to-core` rather than relaunching it.
+`herdr-move-to-core`.
 
 ## CLI
 
 ```bash
 erect-agent-stack --latest-context --json "$project_dir"
 erect-agent-stack --dry-run --json "$project_dir"
+erect-agent-stack --resume-latest --no-attach "$project_dir"
 erect-agent-stack --no-attach "$project_dir"
 erect-agent-stack --agent codex --resume "$session_id" --no-attach "$project_dir"
 erect-agent-stack --agent claude --fresh --no-attach "$project_dir"
@@ -68,6 +69,9 @@ erect-agent-stack --agent claude --fresh --no-attach "$project_dir"
 
 Read `erect-agent-stack --help` for the installed options. A live matching agent
 is always reused, even with `--fresh`. Otherwise it resumes the saved exact ID.
+`--resume-latest` resolves the newest exact native conversation and preserves
+its harness. LLMsend uses this mode for project delivery. An ambiguous or
+unavailable result leaves the durable note pending.
 For new Claude conversations, the selected default is Opus 5.5
 (`claude-opus-5-5`, selected 2026-09-24), unless the owner explicitly requests
 another model. The helper has no model option: it starts Claude with the
@@ -110,10 +114,11 @@ erect-agent-stack --latest-context --json "$project_dir"
 ```
 
 This mode is read-only and does not require Herdr. It inspects bounded native
-metadata and transcript edges for Codex, Claude Code, Grok Build, and Gemini.
+metadata and transcript edges for Codex, Claude Code, Grok Build, Gemini, and
+Antigravity CLI.
 It does not launch, resume, reindex, use the network, create a helper record, or
 read message bodies into its output. Without `--json`, success prints only the
-canonical backend name: `codex`, `claude`, `grok`, or `gemini`.
+canonical backend name: `codex`, `claude`, `grok`, `gemini`, or `agy`.
 
 JSON reports the native session ID, conversation timestamp, source path,
 evidence, provider status, warnings, and separately excluded child sessions.
