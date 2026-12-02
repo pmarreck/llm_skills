@@ -193,6 +193,12 @@ as ordinary inputs. When a port preserves the output of native
 calculation if a replacement produces different bits. Test the exported
 browser entry point with the same arguments as the original.
 
+A comparison between two Elm floats can give an ordering for NaN in the
+optimized JavaScript. For a port of JavaScript's `a > b`, write `b < a`.
+Use a strict comparison plus equality for inclusive bounds when NaN must
+fail them. Exercise NaN and signed zero through the compiled entry point
+where the input contract permits them.
+
 ## Compile errors agents commonly hit
 
 | Mistake | Fix |
