@@ -187,6 +187,12 @@ command and effect checks and follow the new Elm dispatch. Exercise the
 actual handler separately with input values that distinguish the rule
 from an unconditional command or a missing effect.
 
+For exact browser parity, compare numeric primitives at the edges as well
+as ordinary inputs. When a port preserves the output of native
+`Math.exp` or `Math.hypot`, pass that primitive into the compiled Elm
+calculation if a replacement produces different bits. Test the exported
+browser entry point with the same arguments as the original.
+
 ## Compile errors agents commonly hit
 
 | Mistake | Fix |
