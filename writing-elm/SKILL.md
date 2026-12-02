@@ -171,6 +171,12 @@ the tag; report failures with `Decode.errorToString`. Read
 | a tuple of four or more | a record |
 | `/` on `Int`, or `//` on `Float` | `//` for `Int`, `toFloat n / 2` for `Float` |
 
+When passing an asymmetric operator as a function, write the lambda with
+both operands in order. Use `\time -> time >= 0` for a nonnegative saved
+timestamp and `\label -> " · " ++ label` for a caption prefix. Both
+`((<=) 0)` and `((++) " · ")` compile, but a project's
+`NoConfusingPrefixOperator` review rule can reject them.
+
 Read [mistakes](references/mistakes.md) for the full catalog with causes and
 fixes: numeric types, `comparable` keys, recursion depth, DOM pitfalls,
 interop and tooling.
