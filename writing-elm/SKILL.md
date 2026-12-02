@@ -106,10 +106,10 @@ same wrap in torpedo ETA formatting with `truncate`.
   left out of menus or columns.
 - Annotate every top-level definition and every `let` binding. Elm rejects
   shadowing in parameters, local bindings, and patterns. Check names against
-  the entire module, including unexported
-  definitions declared later. Use `patrolTitle` for a `let` binding in a module
-  that already defines a `patrol` decoder. In a browser module with a top-level
-  `view`, use `Switch requestedView ->` for the message pattern.
+  the entire module, including private definitions declared later. Give a
+  top-level decoder a role in its name, such as `shipDecoder`. This leaves
+  `ship` available for the local value in functions that use it. In a browser
+  module with a top-level `view`, bind `Switch requestedView ->`.
 - A message carries only data its handler uses: `Time.every 1000 (\_ -> Tick)`
   rather than `Tick Time.Posix` with the time ignored.
 
