@@ -164,6 +164,15 @@ the tag; report failures with `Decode.errorToString`. Read
   port per JavaScript function. Ports are asynchronous, carry only
   JSON-compatible values, and are not allowed in published packages.
 
+### Browser controls inside dialogs
+
+A mounted Elm view can render controls while its containing dialog is still
+closed. Before a browser test presses one, wait for `dialog.open`, the
+control’s enabled state, and a hit test at the pointer coordinates when using
+real input. Wait for the resulting port reply or native effect before checking
+the readout. This covers independent startup of multiple Elm views and the
+page that hosts them.
+
 ## Compile errors agents commonly hit
 
 | Mistake | Fix |
