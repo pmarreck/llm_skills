@@ -102,6 +102,14 @@ the project test path. Keep tests isolated and fast. A compile success is not
 behavioral verification. Use property, differential, and exhaustive finite
 domain checks where the contract supports them.
 
+For semantic fixtures that compile generated Rust, measure compilation and
+execution separately. If LLVM work dominates, try `CARGO_PROFILE_RELEASE_LTO=off`
+and `CARGO_PROFILE_RELEASE_OPT_LEVEL=0` scoped to those fixture builds. Compare
+fresh builds and verify the same behavior against the same oracle. Retain
+shipping-profile checks for optimizer-sensitive behavior, size, and performance.
+Give compilation and fixture execution separate deadlines when they need
+different budgets.
+
 ## Linux libc and dead code
 
 Each project uses one libc for all of its Linux builds. Static musl is the
