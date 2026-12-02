@@ -177,6 +177,16 @@ real input. Wait for the resulting port reply or native effect before checking
 the readout. This covers independent startup of multiple Elm views and the
 page that hosts them.
 
+### Moving rules across the browser boundary
+
+Before the long suite, run the affected host wiring tests from a checkout
+that contains both the source and the installed Elm artifacts. Search for
+the named handler, command table entry and retired source path in the
+tests. If a source assertion followed an old inline calculation, keep its
+command and effect checks and follow the new Elm dispatch. Exercise the
+actual handler separately with input values that distinguish the rule
+from an unconditional command or a missing effect.
+
 ## Compile errors agents commonly hit
 
 | Mistake | Fix |
