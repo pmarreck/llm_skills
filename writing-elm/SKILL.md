@@ -185,6 +185,15 @@ Read [mistakes](references/mistakes.md) for the full catalog with causes and
 fixes: numeric types, `comparable` keys, recursion depth, DOM pitfalls,
 interop and tooling.
 
+### JavaScript string offsets
+
+For JavaScript text contracts that index UTF-16, use `String.indexes` and
+`String.slice` at the original code-unit offsets. Elm character traversal such
+as `String.map` can consume the next unit after an unpaired high surrogate.
+A port of JavaScript’s default word boundary can inspect the one-unit slices on
+each side of a token against the ASCII letters, digits, and underscore. Include
+both lone surrogates and ordinary non-ASCII characters in parity fixtures.
+
 ## Dependencies
 
 Add packages with `elm install author/package`, including packages that are
