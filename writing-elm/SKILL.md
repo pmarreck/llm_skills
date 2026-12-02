@@ -79,6 +79,11 @@ destroy uncommitted work.
 A successful compile proves types, not behavior. Test decoders against real
 payloads, including missing, `null` and wrong-typed fields.
 
+**Negate a call's result with parentheses.** Use `-(rad heading)` or
+`negate (rad heading)` when porting JavaScript's `-rad(heading)`. Elm reads
+`-rad heading` as applying the negated function to the argument and reports
+that it cannot negate `Float -> Float`. A bare `-heading` is fine.
+
 **Check the numeric range of `truncate` and `//` on the JavaScript target.**
 Both use signed 32-bit coercion in Elm's JavaScript kernel. They wrap larger
 numbers even when the `Int` value would still fit exactly in a JavaScript
