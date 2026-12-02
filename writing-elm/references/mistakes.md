@@ -128,6 +128,7 @@ errors with `Decode.errorToString`.
 - Missing type annotations on top-level and `let` definitions, which push
   errors far from their cause; elm-review's `NoMissingTypeAnnotation` and
   `NoMissingTypeAnnotationInLetIn` catch them **[verified]**.
+- Binding a value outside the only branch that consumes it. `NoPrematureLetComputation` catches this after a successful compile. Put a sonar strip’s chunk cursor or any branch-only setup in the branch-local `let`, after checks that can return early **[verified]**.
 - Mismatched compiler, `elm.json` `elm-version` and test runner versions.
 - Keeping the `"elm-version": "0.19.1"` that `elm-review init` writes into
   `review/elm.json`; it fails with ELM VERSION MISMATCH **[verified]**.
