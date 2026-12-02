@@ -110,6 +110,12 @@ shipping-profile checks for optimizer-sensitive behavior, size, and performance.
 Give compilation and fixture execution separate deadlines when they need
 different budgets.
 
+When generated Rust grows unexpectedly, preserve the emitted crate and measure
+its source size, compile time, and rustc peak memory under the same profile.
+Group generated declarations by their source definition to find repeated
+specializations. If representation changes reduce the duplication, rerun the
+same behavioral comparison on the smaller crate.
+
 ## Linux libc and dead code
 
 Each project uses one libc for all of its Linux builds. Static musl is the
