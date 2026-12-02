@@ -62,6 +62,10 @@ A public function annotation makes each local type it names part of the module
 interface. Expose the type name or use an inline annotation, including for
 extensible record aliases. Elm can compile while `NoMissingTypeExpose` still
 fails. Expose an opaque custom type by name to keep its constructors private.
+For a browser entry with no Elm callers, use `port module TimeControls exposing
+(main)`. JavaScript still receives the declared ports. Keeping `Model` and
+`Msg` private lets them refer to private records added later, such as
+`SaveStatus`.
 
 **`elm-review --fix-all` deletes code it thinks is unused.** Its `NoUnused`
 fixes remove exports, functions, type aliases and constructors that nothing
