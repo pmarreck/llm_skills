@@ -100,12 +100,12 @@ same wrap in torpedo ETA formatting with `truncate`.
 - Derive an "every value" list from an exhaustive `case` (see `allKinds` in
   [Card.elm](examples/src/Card.elm)) so a new constructor cannot be silently
   left out of menus or columns.
-- Annotate every top-level definition and every `let` binding. Shadowing is a
-  compile error: a parameter named like any top-level value (`status`,
-  `title`, `model`) fails. This includes pattern bindings inside `case`
-  branches and destructuring. In a browser module with a top-level `view`,
-  write `Switch requestedView ->` instead of `Switch view ->`, even in a
-  separate update helper.
+- Annotate every top-level definition and every `let` binding. Elm rejects
+  shadowing in parameters, local bindings, and patterns. Check names against
+  the entire module, including unexported
+  definitions declared later. Use `patrolTitle` for a `let` binding in a module
+  that already defines a `patrol` decoder. In a browser module with a top-level
+  `view`, use `Switch requestedView ->` for the message pattern.
 - A message carries only data its handler uses: `Time.every 1000 (\_ -> Tick)`
   rather than `Tick Time.Posix` with the time ignored.
 
