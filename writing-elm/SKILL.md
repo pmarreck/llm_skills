@@ -75,6 +75,16 @@ destroy uncommitted work.
 A successful compile proves types, not behavior. Test decoders against real
 payloads, including missing, `null` and wrong-typed fields.
 
+**Check the numeric range of `truncate` and `//` on the JavaScript target.**
+Both use signed 32-bit coercion in Elm's JavaScript kernel. They wrap larger
+numbers even when the `Int` value would still fit exactly in a JavaScript
+number. For wide clocks and saved counters, use `ceiling` on negative values
+and `floor` on nonnegative values when truncating a `Float` toward zero.
+Compare the compiled result to the previous implementation on both sides
+of ±2³¹ and at the domain's actual limits. In Quiet Depths, saved contact
+numbers avoid `//` for this reason, and a 1,000-hour saved clock exposed the
+same wrap in torpedo ETA formatting with `truncate`.
+
 ## Model the domain before writing views
 
 - Replace booleans, strings and clusters of `Maybe` fields with custom types.
