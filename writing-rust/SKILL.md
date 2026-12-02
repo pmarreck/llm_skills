@@ -143,9 +143,15 @@ The musl items below were verified with rustc 1.97.0:
   linking against an older glibc, not just avoiding new APIs.
 - **Archives:** every C or Zig archive the program links must be built for
   the same libc.
-- **Rust staticlibs:** each one carries its own standard library, so a Rust
-  program cannot link another Rust staticlib. That pairing needs a shared
-  library, which only test-only artifacts may use.
+- **Rust staticlibs:** a `staticlib` built with `std` bundles the Rust runtime.
+  When the application is also Rust, keep std-using crates in its Cargo graph
+  to use a single runtime. This applies even when the entry point uses the C
+  ABI. For a standalone statically linked C ABI, a `no_std` crate can emit an
+  optimized object and package it with `ar`. Audit undefined symbols with
+  `nm -u` for the intended target, then link and run a representative consumer.
+  ExNative's fat-LTO musl build reproduced duplicate symbols with `staticlib`
+  and missing allocator and panic symbols with a std-using object. A `no_std`
+  object with only expected libc symbols linked and ran.
 - Dead-code elimination: rustc emits a section per function and passes
   `--gc-sections` for executables. In the release profile, set `lto = true`
   (fat) and `codegen-units = 1` so cross-crate dead code is removed too.
