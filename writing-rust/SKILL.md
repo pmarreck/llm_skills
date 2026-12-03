@@ -32,6 +32,11 @@ round trips, schema shape and output behavior. Avoid hand-maintained tuple
 layouts or parallel string-key maps when a typed struct or enum can make
 omission visible.
 
+In Rust generators, parenthesize a `let ... else` initializer when it can
+end with `}`. A shared emitter may produce a direct expression for one
+layout and a `match` or block for another. Compile a fixture that exercises
+each emitted form.
+
 ## Generating Rust with Lua
 
 Lua long strings delimited by `[[` and `]]` end at the first `]]`, which can
