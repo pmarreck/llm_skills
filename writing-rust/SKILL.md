@@ -37,6 +37,11 @@ end with `}`. A shared emitter may produce a direct expression for one
 layout and a `match` or block for another. Compile a fixture that exercises
 each emitted form.
 
+When a generator emits runtime definitions on demand, compile a fixture
+whose entry uses the changed feature by itself. Common operations such as
+printing can pull in a declaration that the feature also needs. Keep the
+combined application fixture to check integration separately.
+
 ## Generating Rust with Lua
 
 Lua long strings delimited by `[[` and `]]` end at the first `]]`, which can
