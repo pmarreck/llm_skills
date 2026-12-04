@@ -37,6 +37,11 @@ end with `}`. A shared emitter may produce a direct expression for one
 layout and a `match` or block for another. Compile a fixture that exercises
 each emitted form.
 
+Parenthesize a generated method receiver when it can be a borrow expression.
+For example, `(&value).iter()` calls `iter` on the borrowed value.
+`&value.iter()` borrows the result of `iter`. Compile both forms of the
+receiver when the emitter handles owned and borrowed values.
+
 When a generator emits runtime definitions on demand, compile a fixture
 whose entry uses the changed feature by itself. Common operations such as
 printing can pull in a declaration that the feature also needs. Keep the
