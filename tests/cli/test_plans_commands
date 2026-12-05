@@ -23,7 +23,14 @@ else
     count=$((count + 1))
     if [[ $count == "${PLANS_UUID_FAIL_AT:-}" ]]; then exit 75; fi
     printf '%s\n' "$count" > "$PLANS_FIXTURE/ids"
-    printf '%012x70008000%012x\n' 1796400000000 "$count"
+    millis=1796400000000
+    if [[ $# == 1 ]]; then
+        [[ -d "${UUIDV7_STATE_DIR:-}" && $UUIDV7_NO_DAEMON == 1 ]]
+        printf '%s\t%s\n' "$1" "$UUIDV7_STATE_DIR" >> "$PLANS_FIXTURE/requested-id-dates"
+        printf 'counter fixture\n' > "$UUIDV7_STATE_DIR/sequence"
+        millis=$(($1 / 1000000))
+    fi
+    printf '%012x70008000%012x\n' "$millis" "$count"
 fi
 STUB
 cat > "$sandbox/bin/datetime" <<'STUB'
@@ -273,7 +280,8 @@ cmp "$migration/PLAN.md" "$migration/original"
 fails env PLANS_UUID_FAIL_AT="$(( $(cat "$sandbox/ids") + 2 ))" "$plans" add-missing-ids "$migration/PLAN.md"
 includes "$(cat "$sandbox/out")" 'uuidv7 exited with status 75'
 cmp "$migration/PLAN.md" "$migration/original"
-[[ $("$plans" add-missing-ids --count --file "$migration/PLAN.md") == 3 ]] || fail 'migration must fill all missing IDs in the selected plan'
+[[ $("$plans" add-missing-ids --count --file "$migration/PLAN.md" 2>"$sandbox/migration.report") == 3 ]] || fail 'migration must fill all missing IDs in the selected plan'
+includes "$(cat "$sandbox/migration.report")" 'UUIDv7 used completion date 2026-12-04T14:17:36-05:00'
 cmp "$migration/component/PLAN.md" "$migration/component/original"
 [[ $("$plans" --all --missing-ids --no-breakouts --count "$migration/PLAN.md") == 0 ]] || fail 'migration left items without an ID field'
 includes "$(cat "$migration/PLAN.md")" 'Already has invalid id (id : bogus)'
@@ -298,3 +306,24 @@ LUA
 "$plans" validate --no-breakouts "$migration/mixed.md"
 fails "$plans" --dry-run "$migration/PLAN.md"
 fails "$plans" validate --count "$migration/PLAN.md"
+
+cat > "$migration/dates.md" <<'PLAN'
+# PLAN
+## Work
+- [ ] Requested 02/03/25
+- [ ] Compare reviews 2025-01-01 and 2025-04-01
+- [x] Finished (done: 2026-11-27T12:15:30.123456789-05:00)
+PLAN
+"$plans" add-missing-ids --dry-run "$migration/dates.md" >"$sandbox/dates.preview" 2>"$sandbox/dates.report"
+includes "$(cat "$sandbox/dates.report")" 'UUIDv7 would use inferred date 02/03/25'
+includes "$(cat "$sandbox/dates.report")" 'UUIDv7 would use completion date 2026-11-27T12:15:30.123456789-05:00'
+excludes "$(cat "$sandbox/dates.report")" 'Compare reviews'
+[[ $(wc -l < "$sandbox/requested-id-dates") == 1 ]] || fail 'dry-run called the UUID generator'
+"$plans" add-missing-ids "$migration/dates.md" >"$sandbox/dates.migrated" 2>"$sandbox/dates.report"
+sed -n '2p' "$sandbox/requested-id-dates" | grep -q '^1738540800000000000[[:space:]]' || fail 'date-only UTC instant'
+sed -n '3p' "$sandbox/requested-id-dates" | grep -q '^1795799730123456789[[:space:]]' || fail 'exact completion instant'
+[[ $(wc -l < "$sandbox/requested-id-dates") == 3 ]] || fail 'ambiguous dates must use the live clock'
+while IFS=$'\t' read -r _ state_dir; do
+    [[ ! -e "$state_dir" ]] || fail 'historical generation leaked UUID counter state'
+done < "$sandbox/requested-id-dates"
+[[ $("$plans" --stale 2026-01-01 --count "$migration/dates.md") == 1 ]] || fail 'inferred date must feed stale filtering'

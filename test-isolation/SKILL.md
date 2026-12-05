@@ -1,6 +1,6 @@
 ---
 name: test-isolation
-description: Prevent tests from mutating live project, user or service state. Use for filesystem/process integration tests, build publication or canonize tests, fixture cleanup, sandbox boundaries, or incidents where tests wrote outside disposable resources. Performance timing belongs to performance-profiling.
+description: Design independently testable modules and fast, deterministic tests. Use for test-first development, injectable dependencies, fake clocks, filesystem or process adapter tests, and side-effect isolation. Performance timing belongs to performance-profiling.
 ---
 
 # Test side-effect isolation
@@ -9,6 +9,29 @@ Tests own disposable resources, not the working environment. A successful test
 must not select the developer's canonical implementation, replace a live command,
 change installed applications, or send real messages. A failing test must not do
 those things either. Global guidance delegates the detailed contract here.
+
+## Design for a fast red-green loop
+
+- Give each module a narrow contract and keep its dependencies few and explicit.
+  Pass configuration and adapters through parameters or constructors. Read
+  environment variables at the command or service boundary and pass the values
+  inward. A unit test should exercise one module without starting the application.
+- Write the behavioral assertion first. Run it with the behavior absent and
+  observe that it fails on the intended assertion. Then implement the behavior
+  and run the same assertion again. A broken fixture or an import failure is
+  insufficient evidence for the red step.
+- Keep unit-test fixtures, fake services, and captured effects in memory. Avoid
+  physical disk I/O, including reading fixtures and writing logs, in the test
+  loop. When the real filesystem adapter is itself under test, keep that check
+  small and put its disposable workspace on tmpfs or a RAM disk.
+- Test the contract with representative examples, boundaries, and counterexamples.
+  Enumerate every input only for a tractable finite mapping. Use a bounded,
+  reproducible sample for larger domains.
+- Inject a clock or scheduler and a configurable deadline. Use a short test
+  duration in virtual time, advance it explicitly, and observe the timeout
+  callback or event when available. Test just before the deadline and at the
+  deadline. For asynchronous work, synchronize on an event or barrier. Tests
+  must neither sleep nor wait for elapsed wall time.
 
 ## Choose the boundary before running
 

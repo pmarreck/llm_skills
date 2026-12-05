@@ -1,6 +1,7 @@
 local ffi = require("ffi")
 local plan = require("plan_lib")
 local meta = require("plan_meta")
+local dates = require("plan_dates")
 local support = require("plans_support")
 
 ffi.cdef [[
@@ -206,15 +207,30 @@ local function add_id(line, id)
 	return meta.format(body, metadata) .. whitespace
 end
 
+local function release_uuid_state(directory)
+	if not directory then return end
+	os.remove(support.join(directory, "sequence"))
+	local ok, err = os.remove(directory)
+	if not ok then support.fail(err) end
+end
+
 local function add_missing_ids(options, lines, kinds, raw)
 	local changes, used, offset = {}, {}, 1
+	local now
 	for number, line in ipairs(lines) do
 		local last = offset + #line - 1
 		if kinds[number] == "open" or kinds[number] == "done" then
-			local _, metadata = meta.split(line)
+			local body, metadata = meta.split(line)
 			local id = meta.existing_id(line, metadata)
 			if not id then
-				changes[#changes + 1] = {number = number, first = offset, last = last, text = line}
+				if not now then
+					now = dates.epoch_second(support.now(), os.time) or support.fail("cannot determine the migration time")
+				end
+				local done = kinds[number] == "done"
+				local timestamp = dates.for_item(done and line or body, done,
+					metadata and metadata.values.done, now, os.time)
+				changes[#changes + 1] = {number = number, first = offset, last = last,
+					text = line, timestamp = timestamp, done = done}
 			elseif meta.id(id) then
 				used[id:lower()] = true
 			end
@@ -223,12 +239,22 @@ local function add_missing_ids(options, lines, kinds, raw)
 		offset = newline and newline + 1 or #raw + 1
 	end
 
-	local chunks, first = {}, 1
+	local chunks, first, state_dir = {}, 1, nil
 	for _, change in ipairs(changes) do
 		local id = "<new UUIDv7>"
 		if not options.dry_run then
-			id = support.new_id()
-			if used[id] then support.fail("uuidv7 returned a duplicate id: " .. id) end
+			if change.timestamp and not state_dir then
+				-- An explicit timestamp can rewind the live UUID counter.
+				local scratch = os.getenv("TMPDIR")
+				if not scratch or scratch == "" then scratch = "/tmp" end
+				state_dir = support.checked("mktemp", "-d", support.join(scratch, "plans-uuidv7.XXXXXXXX"))
+			end
+			local err
+			id, err = support.generate_id(change.timestamp and change.timestamp.ns, state_dir)
+			if not id or used[id] then
+				release_uuid_state(state_dir)
+				support.fail(err or "uuidv7 returned a duplicate id: " .. id)
+			end
 			used[id] = true
 		end
 		change.text = add_id(change.text, id)
@@ -236,6 +262,7 @@ local function add_missing_ids(options, lines, kinds, raw)
 		chunks[#chunks + 1] = change.text
 		first = change.last + 1
 	end
+	release_uuid_state(state_dir)
 	chunks[#chunks + 1] = raw:sub(first)
 	return table.concat(chunks), changes
 end
@@ -246,6 +273,15 @@ local function report_ids(options, path, changes)
 	else
 		for _, change in ipairs(changes) do
 			io.write(path, ":", change.number, ": ", change.text, "\n")
+		end
+	end
+	io.stdout:flush()
+	for _, change in ipairs(changes) do
+		if change.timestamp and (not options.count or not options.dry_run) then
+			local label = options.dry_run and "UUIDv7 would use " or "UUIDv7 used "
+			local kind = change.done and "completion date " or "inferred date "
+			io.stderr:write(path, ":", change.number, ": ", label, kind, change.timestamp.source, "\n")
+			if options.count then io.stderr:write("  ", change.text, "\n") end
 		end
 	end
 end

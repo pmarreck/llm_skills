@@ -1,6 +1,11 @@
 ---
 name: mfic
-description: Use when designing or judging a test, gate, runtime check, or review process for trustworthiness — especially for code or data produced by an LLM (or a hurried human). Covers making a check non-gameable (Mechanically-Falsifiable Independent Control): picking the strongest test technique, getting genuine independence (external oracle vs a different agent / producer-approver pair), and escalating enforcement from advisory instruction to blocking hook to cryptographic signed commits/actions. Invoke on questions like "can this test be trusted?", "who should write the tests?", "how do we stop the model fabricating or cutting corners?", or when choosing between differential / metamorphic / mutation / property-based testing.
+description: >-
+  Use when designing or judging a test, gate, runtime check, or review process
+  for trustworthiness, especially for code or data produced by an LLM. Covers
+  Mechanically-Falsifiable Independent Control, including test selection,
+  independent oracles and reviewers, and enforcement through blocking hooks or
+  cryptographic authorization.
 ---
 
 # MFIC — Mechanically-Falsifiable Independent Control
@@ -24,7 +29,7 @@ Treat the producer of code/data — an LLM, or a hurried human — as an untrust
 
 ## Pick the strongest technique, cheapest first
 
-finite domain → exhaust it · inverse exists → round-trip `decode(encode(x))==x` · reference impl exists → differential · invariant survives a transform → metamorphic · can corrupt known-good input → mutation/shotgun (yields a *coverage number*, not a bool) · else → property-based + shrink. **Prefer the oracle the author didn't write** — oracle-free (metamorphic, mutation, invariant-from-t0) beats an authored oracle. (Mutation testing needs a paired **specificity corpus** so a reject-everything checker can't score 100%, and a must-detect vs may-ignore split so padding/CRC don't count.)
+tractable finite mapping → exhaust it · inverse exists → round-trip `decode(encode(x))==x` · reference impl exists → differential · invariant survives a transform → metamorphic · can corrupt known-good input → mutation/shotgun (yields a *coverage number*, not a bool) · else → bounded property-based tests plus shrinking. **Prefer the oracle the author didn't write** — oracle-free (metamorphic, mutation, invariant-from-t0) beats an authored oracle. (Mutation testing needs a paired **specificity corpus** so a reject-everything checker can't score 100%, and a must-detect vs may-ignore split so padding/CRC don't count.)
 
 Two regimes: **static** (verify code in CI — detective) and **dynamic** (verify state in flight in prod — preventive: reject before next step; corrective: bounce back).
 

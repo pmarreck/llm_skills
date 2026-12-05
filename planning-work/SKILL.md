@@ -1,6 +1,6 @@
 ---
 name: planning-work
-description: Keep a project's PLAN.md a short list of one-line checkboxes. Use when listing, adding, completing, reorganizing or migrating PLAN.md items, when PLAN.md holds prose, wrapped items, design notes or a pile of completed items, or before a handoff or commit that touches PLAN.md. Its scripts list items, unwrap them, retire completed ones to docs/PLAN_LOG.md, and lint the format.
+description: Manage one-line PLAN.md work items with the plans CLI. Use when listing, adding, editing, completing, validating, or migrating tasks, or before a handoff or commit that touches PLAN.md. Use the plan helpers to unwrap items and retire completed work to docs/PLAN_LOG.md.
 ---
 
 # Planning work
@@ -8,6 +8,11 @@ description: Keep a project's PLAN.md a short list of one-line checkboxes. Use w
 PLAN.md answers one question: what is left to do, in order? It stays small
 enough to read in full at the start of every session. Everything else moves
 somewhere with its own purpose.
+
+Use `plans` as the default interface for `PLAN.md`. Run `plans` to see
+open work, and use `plans add`, `plans edit`, `plans finish`, and
+`plans validate` for routine changes and checks. The shared executable is
+at `bin/plans` in the skills checkout.
 
 Scope: apply this to the planning work you were asked to do. Do not migrate
 other projects' plans unrequested. Where a project already has a canonical
@@ -157,11 +162,18 @@ replaced, keeping the target's permission bits.
   target a specific file.
 - `plans add-missing-ids [--dry-run] [--count] [PLAN.md]` assigns compact
   UUIDv7 IDs to open and completed checkboxes in the selected file. It prints
-  the changed lines with line numbers. A dry run prints the proposed lines
-  with placeholders and allocates no IDs. Add `--count` to either mode for
-  just the number of affected rows. Existing ID fields stay in place,
-  including malformed values, which `plans validate` can flag. IDs generated
-  for legacy items record the migration time.
+  the changed lines with line numbers. It uses the recorded completion
+  date for checked items. For open items, one unambiguous past date in the
+  text can approximate when the item was added. It recognizes ISO, year-first
+  slash, and US slash dates. It skips dates found only in paths, URLs, or
+  inline code, as well as deadlines and conflicting dates. Date-only values
+  use local midnight. When a time and supported zone are recorded, they are
+  preserved.
+  With no usable date, it uses the current time. The report on stderr
+  identifies the items that used completion or inferred dates. Review
+  those dates in `--dry-run`, which previews lines without allocating IDs.
+  `--count` limits stdout to the number of affected rows. Existing ID fields
+  stay in place, including malformed values, which `plans validate` can flag.
 - `plans validate` checks item format, metadata, IDs, relative paths and
   HTTP(S) URLs in the selected plan and child `PLAN.md` files. Child discovery
   uses `fd`, respects ignore rules, skips hidden directories and leaves

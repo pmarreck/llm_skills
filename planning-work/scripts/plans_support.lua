@@ -70,10 +70,22 @@ function M.grep_lines(path, filter, literal)
 	return lines
 end
 
-function M.new_id()
-	local id = M.checked("uuidv7")
-	if not meta.id(id) then M.fail("uuidv7 did not return one compact UUIDv7") end
+function M.generate_id(epoch_ns, state_dir)
+	local output, status
+	if epoch_ns then
+		output, status = M.run("env", "UUIDV7_STATE_DIR=" .. state_dir, "UUIDV7_NO_DAEMON=1", "uuidv7", epoch_ns)
+	else
+		output, status = M.run("uuidv7")
+	end
+	if status ~= 0 then return nil, "uuidv7 exited with status " .. status end
+	local id = output:gsub("%s+$", "")
+	if not meta.id(id) then return nil, "uuidv7 did not return one compact UUIDv7" end
 	return id:lower()
+end
+
+function M.new_id()
+	local id, err = M.generate_id()
+	return id or M.fail(err)
 end
 
 function M.now()
