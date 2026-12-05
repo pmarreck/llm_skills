@@ -42,7 +42,7 @@ function M.split(text)
 	-- parentheses. Leave ordinary parentheses in the item text.
 	local start = text:find(" %([%a_][%w_-]* *:")
 	while start do
-		local raw = text:sub(start + 1)
+		local raw = text:sub(start + 1):gsub("[ \t]+$", "")
 		local balanced = raw:match("^%b()$")
 		if balanced then
 			local metadata, err = M.parse(raw)
@@ -53,12 +53,22 @@ function M.split(text)
 	return text, nil
 end
 
+-- Preserve an existing ID field even in a legacy or malformed suffix.
+function M.existing_id(text, metadata)
+	if metadata and metadata.values.id then return metadata.values.id end
+	local suffix = text:match("(%b())[.!? \t]*$")
+	if not suffix then return nil end
+	local pairs = suffix:sub(2, -2):gsub("%b()", "")
+	return pairs:match("^%s*id%s*:%s*([^,;%s]*)")
+		or pairs:match("[,;]%s*id%s*:%s*([^,;%s]*)")
+end
+
 -- Display recognizes legacy semicolon separators and trailing punctuation
 -- while parsing for writes still requires the current format.
 function M.display_fields(text)
 	local first, limit
 	for start, after in text:gmatch("()%b()()") do
-		if text:sub(after):match("^[.!?]*$") then first, limit = start + 1, after - 1 end
+		if text:sub(after):match("^[.!?]*[ \t]*$") then first, limit = start + 1, after - 1 end
 	end
 	local fields = {}
 	if not first then return fields end

@@ -21,6 +21,7 @@ else
     count=0
     if [[ -f "$PLANS_FIXTURE/ids" ]]; then read -r count < "$PLANS_FIXTURE/ids"; fi
     count=$((count + 1))
+    if [[ $count == "${PLANS_UUID_FAIL_AT:-}" ]]; then exit 75; fi
     printf '%s\n' "$count" > "$PLANS_FIXTURE/ids"
     printf '%012x70008000%012x\n' 1796400000000 "$count"
 fi
@@ -158,6 +159,7 @@ includes "$stale" 'Old'
 excludes "$stale" 'Recent'
 excludes "$stale" 'Legacy'
 excludes "$stale" 'Completed old'
+[[ $("$plans" --stale --count child/PLAN.md) == 2 ]] || fail 'stale headings must not count'
 cutoff=$("$plans" --stale 2026-11-25 child/PLAN.md)
 includes "$cutoff" 'Old'
 excludes "$cutoff" 'Weeks'
@@ -220,3 +222,79 @@ wait "$first"
 wait "$second"
 "$plans" validate --no-breakouts concurrent.md
 [[ $(grep -c 'Concurrent ' concurrent.md) == 2 ]] || fail 'concurrent add lost one item'
+
+migration="$sandbox/migration"
+mkdir -p "$migration/component"
+cat > "$migration/PLAN.md" <<'PLAN'
+# PLAN
+
+## Current
+- [ ] Track component (id: 019a2749000070008000000000000001)
+	- [ ] Nested legacy (tags: #red)
+- [ ] Context legacy (context: notes.md).
+- [ ] Already has invalid id (id : bogus)
+
+## History
+- [x] Completed legacy (done: 2026-12-04T14:17:36-05:00)
+- [x] Keep completion (done: 2026-12-04T14:17:36-05:00, id: 019a2749000070008000000000000002)
+```
+- [ ] Fenced example
+```
+PLAN
+printf 'Notes\n' > "$migration/notes.md"
+printf '# PLAN\n## Active\n- [ ] Component task\n' > "$migration/component/PLAN.md"
+cp "$migration/PLAN.md" "$migration/original"
+cp "$migration/component/PLAN.md" "$migration/component/original"
+cp "$sandbox/ids" "$sandbox/ids.before"
+
+listed=$("$plans" --missing-ids "$migration/PLAN.md")
+includes "$listed" 'Nested legacy'
+includes "$listed" 'Component task'
+excludes "$listed" 'Completed legacy'
+excludes "$listed" 'Already has invalid id'
+[[ $("$plans" --missing-ids --count "$migration/PLAN.md") == 3 ]] || fail 'count excludes headings and parent context'
+[[ $("$plans" --all --missing-ids --count "$migration/PLAN.md") == 4 ]] || fail 'all counts both statuses and breakouts'
+[[ $("$plans" --done --missing-ids --count "$migration/PLAN.md") == 1 ]] || fail 'done counts only missing IDs on completed items'
+[[ $("$plans" --count --filter 'no such task' "$migration/PLAN.md") == 0 ]] || fail 'empty results count as zero'
+[[ $("$plans" --all --filter-tags red --count "$migration/PLAN.md") == 1 ]] || fail 'count honors tag filters'
+
+preview=$("$plans" add-missing-ids --dry-run "$migration/PLAN.md")
+includes "$preview" 'PLAN.md:5:'
+includes "$preview" '(tags: #red, id: <new UUIDv7>)'
+includes "$preview" 'Context legacy. (context: notes.md, id: <new UUIDv7>)'
+includes "$preview" '(done: 2026-12-04T14:17:36-05:00, id: <new UUIDv7>)'
+excludes "$preview" 'Already has invalid id'
+excludes "$preview" 'Component task'
+excludes "$preview" 'Fenced example'
+[[ $("$plans" add-missing-ids --dry-run --count "$migration/PLAN.md") == 3 ]] || fail 'preview count must match the migration scope'
+cmp "$sandbox/ids" "$sandbox/ids.before"
+cmp "$migration/PLAN.md" "$migration/original"
+
+fails env PLANS_UUID_FAIL_AT="$(( $(cat "$sandbox/ids") + 2 ))" "$plans" add-missing-ids "$migration/PLAN.md"
+includes "$(cat "$sandbox/out")" 'uuidv7 exited with status 75'
+cmp "$migration/PLAN.md" "$migration/original"
+[[ $("$plans" add-missing-ids --count --file "$migration/PLAN.md") == 3 ]] || fail 'migration must fill all missing IDs in the selected plan'
+cmp "$migration/component/PLAN.md" "$migration/component/original"
+[[ $("$plans" --all --missing-ids --no-breakouts --count "$migration/PLAN.md") == 0 ]] || fail 'migration left items without an ID field'
+includes "$(cat "$migration/PLAN.md")" 'Already has invalid id (id : bogus)'
+includes "$(cat "$migration/PLAN.md")" 'Keep completion (done: 2026-12-04T14:17:36-05:00, id: 019a2749000070008000000000000002)'
+cp "$migration/PLAN.md" "$migration/migrated"
+[[ $("$plans" add-missing-ids --count "$migration/PLAN.md") == 0 ]] || fail 'second migration must be a no-op'
+cmp "$migration/PLAN.md" "$migration/migrated"
+
+printf '# PLAN\r\n## Active\n- [ ] CRLF\r\n- [ ] No newline\t' > "$migration/mixed.md"
+cp "$migration/mixed.md" "$migration/mixed.before"
+"$plans" add-missing-ids "$migration/mixed.md" > "$sandbox/out"
+luajit - "$migration/mixed.md" "$migration/mixed.before" <<'LUA'
+local function read(path)
+	local f = assert(io.open(path, "rb"))
+	local data = f:read("*a")
+	f:close()
+	return data
+end
+local restored, count = read(arg[1]):gsub(" %(id: %x+%)", "")
+assert(count == 2 and restored == read(arg[2]), "migration must preserve line endings and whitespace")
+LUA
+"$plans" validate --no-breakouts "$migration/mixed.md"
+fails "$plans" --dry-run "$migration/PLAN.md"
+fails "$plans" validate --count "$migration/PLAN.md"

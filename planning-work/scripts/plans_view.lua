@@ -223,11 +223,15 @@ function M.execute(options, path)
 	if options.stale == true then today = meta.ordinal(support.now():sub(1, 10))
 	elseif options.stale then cutoff = meta.ordinal(options.stale) end
 
+	local count = 0
 	local function select(items)
 		local any = false
 		for _, item in ipairs(items) do
 			local values = item.metadata and item.metadata.values or {}
 			local matches = options.mode == "all" or (options.mode == "done") == item.done
+			if options.missing_ids then
+				matches = matches and not meta.existing_id(item.text, item.metadata)
+			end
 			if options.blocked then matches = matches and not item.done and values.blocker ~= nil end
 			if options.id then matches = matches and item.text:find(options.id, 1, true) ~= nil end
 			if options.filter then
@@ -250,6 +254,7 @@ function M.execute(options, path)
 				matches = matches and not item.done and stale == true
 			end
 			item.matches = matches
+			if matches then count = count + 1 end
 			local visible = select(item.children) or item.matches
 			for _, project in ipairs(item.projects or {}) do
 				project.visible = project.items and select(project.items)
@@ -261,7 +266,10 @@ function M.execute(options, path)
 		return any
 	end
 
-	if select(roots) then
+	local visible = select(roots)
+	if options.count then
+		print(count)
+	elseif visible then
 		if tags or options.stale then ordered_rows(roots, options)
 		else render(roots, 0, true, options) end
 	end

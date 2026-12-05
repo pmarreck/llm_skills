@@ -17,12 +17,13 @@ local meta = require("plan_meta")
 local support = require("plans_support")
 local usage = [=[usage: plans [list | show] [--open | --done | --all] [--blocked] [--no-breakouts]
                     [--id ID] [--filter REGEX] [--filter-tags 'TAG TAG'] [--stale [YYYY-MM-DD]]
-                    [--added-at] [PLAN.md]
+                    [--added-at] [--missing-ids] [--count] [PLAN.md]
        plans add TEXT [--subheading TITLE | --existing-subheading FILTER]
                       [--tags 'TAG TAG'] [--context PATH] [--meta METADATA] [--file PLAN.md]
        plans edit (--id ID | --filter TEXT) TEXT [--tags TAGS] [--context PATH]
                      [--meta METADATA] [--file PLAN.md]
        plans finish | delete (--id ID | --filter TEXT) [PLAN.md]
+       plans add-missing-ids [--dry-run] [--count] [PLAN.md]
        plans validate [--no-breakouts] [PLAN.md]
 
 Status aliases: --closed, --completed.
@@ -35,11 +36,13 @@ local function usage_error(message)
 end
 
 local commands = { list = "list", show = "list", validate = "validate", finish = "finish", complete = "finish",
+	["add-missing-ids"] = "add-missing-ids",
 	add = "add", new = "add", insert = "add", edit = "edit", update = "edit",
 	delete = "delete", drop = "delete" }
 local modes = { ["--open"] = "open", ["--done"] = "done", ["--closed"] = "done",
 	["--completed"] = "done", ["--all"] = "all" }
 local flags = { ["--no-breakouts"] = "local_only", ["--added-at"] = "added_at",
+	["--missing-ids"] = "missing_ids", ["--count"] = "count", ["--dry-run"] = "dry_run",
 	["--blocked"] = "blocked", blocked = "blocked" }
 local arguments = { ["--filter"] = "filter", ["--id"] = "id", ["--sub"] = "subheading",
 	["--subheading"] = "subheading", ["--existing-sub"] = "existing_subheading",
@@ -112,7 +115,12 @@ if not needs_text and (options.tags or options.context or #options.metadata > 0)
 	usage_error("metadata options require add or edit")
 end
 if options.command ~= "list" and (options.mode or options.added_at or options.blocked
-	or options.filter_tags or options.stale) then usage_error("listing options require list") end
+	or options.filter_tags or options.stale or options.missing_ids) then usage_error("listing options require list") end
+local migrating = options.command == "add-missing-ids"
+if options.dry_run and not migrating then usage_error("--dry-run requires add-missing-ids") end
+if options.count and options.command ~= "list" and not migrating then
+	usage_error("--count requires list or add-missing-ids")
+end
 local targeting = options.command == "finish" or options.command == "edit" or options.command == "delete"
 if targeting then
 	if (options.filter == nil) == (options.id == nil) then usage_error("choose exactly one of --id or --filter") end

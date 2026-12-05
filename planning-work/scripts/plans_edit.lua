@@ -189,12 +189,77 @@ local function change(options, lines, kinds, raw, path)
 	return splice(raw, number, number, {updated})
 end
 
+local function add_id(line, id)
+	local text, whitespace = line:match("^(.-)([ \t]*)$")
+	local body, metadata = meta.split(text)
+	if not metadata then
+		local before, punctuation = text:match("^(.-)([.!?]+)$")
+		if before then
+			body, metadata = meta.split(before)
+			if metadata then body = body .. punctuation end
+		end
+	end
+	-- Keep legacy text even when its metadata cannot be parsed unambiguously.
+	-- The new ID goes in a separate, well-formed suffix in this case.
+	if not metadata then body, metadata = text, meta.empty() end
+	meta.put(metadata, "id", id)
+	return meta.format(body, metadata) .. whitespace
+end
+
+local function add_missing_ids(options, lines, kinds, raw)
+	local changes, used, offset = {}, {}, 1
+	for number, line in ipairs(lines) do
+		local last = offset + #line - 1
+		if kinds[number] == "open" or kinds[number] == "done" then
+			local _, metadata = meta.split(line)
+			local id = meta.existing_id(line, metadata)
+			if not id then
+				changes[#changes + 1] = {number = number, first = offset, last = last, text = line}
+			elseif meta.id(id) then
+				used[id:lower()] = true
+			end
+		end
+		local newline = raw:find("\n", last + 1, true)
+		offset = newline and newline + 1 or #raw + 1
+	end
+
+	local chunks, first = {}, 1
+	for _, change in ipairs(changes) do
+		local id = "<new UUIDv7>"
+		if not options.dry_run then
+			id = support.new_id()
+			if used[id] then support.fail("uuidv7 returned a duplicate id: " .. id) end
+			used[id] = true
+		end
+		change.text = add_id(change.text, id)
+		chunks[#chunks + 1] = raw:sub(first, change.first - 1)
+		chunks[#chunks + 1] = change.text
+		first = change.last + 1
+	end
+	chunks[#chunks + 1] = raw:sub(first)
+	return table.concat(chunks), changes
+end
+
+local function report_ids(options, path, changes)
+	if options.count then
+		print(#changes)
+	else
+		for _, change in ipairs(changes) do
+			io.write(path, ":", change.number, ": ", change.text, "\n")
+		end
+	end
+end
+
 function M.execute(options, path)
 	-- Keep all plans mutations in this directory serialized without creating a
 	-- lockfile. Read after locking, then atomically replace the canonical file.
 	path = plan.realpath(path) or support.fail("cannot resolve plan " .. path)
-	local fd = ffi.C.open(support.parent(path), 0)
-	if fd < 0 or ffi.C.flock(fd, 2) ~= 0 then support.fail("cannot lock " .. support.parent(path)) end
+	local fd
+	if not options.dry_run then
+		local directory = support.parent(path)
+		fd = ffi.C.open(directory, 0)
+		if fd < 0 or ffi.C.flock(fd, 2) ~= 0 then support.fail("cannot lock " .. directory) end
+	end
 	local exists = plan.realpath(path, true) ~= nil
 	local lines, raw = {}, ""
 	if exists then
@@ -204,8 +269,14 @@ function M.execute(options, path)
 		support.fail("cannot read " .. path)
 	end
 	local kinds = plan.classify(lines)
-	local next_text, deleted
+	local next_text, deleted, changes
 	if options.command == "add" then next_text = add(options, lines, kinds, raw, path, exists)
+	elseif options.command == "add-missing-ids" then
+		next_text, changes = add_missing_ids(options, lines, kinds, raw)
+		if options.dry_run or #changes == 0 then
+			if fd then ffi.C.close(fd) end
+			return report_ids(options, path, changes)
+		end
 	else next_text, deleted = change(options, lines, kinds, raw, path) end
 
 	local recovered
@@ -218,6 +289,7 @@ function M.execute(options, path)
 	if not ok then support.fail(err) end
 	ffi.C.close(fd)
 	if recovered then io.stderr:write("plans: deletion recovery saved to ", recovered, "\n") end
+	if changes then report_ids(options, path, changes) end
 end
 
 return M

@@ -123,6 +123,11 @@ replaced, keeping the target's permission bits.
 - `plans --id ID` and `plans show --id ID` look up an item by literal
   substring. Both include open and completed matches unless you specify a
   status filter.
+- `plans --missing-ids` filters to checkboxes without an ID field. It defaults
+  to open items like other list filters. Add `--all` to include completed items.
+  `--count` prints only the number of matching checkboxes, including matching
+  nested items and breakouts. Headings, blank lines, and context-only parents
+  do not count.
 - `plans list` accepts `--blocked` or `blocked`, `--filter REGEX` (an `rg`
   expression), and `--filter-tags '#tag-one #tag-two'` or `filter-tags`.
   Tag matches are ranked by how many requested tags they contain. Ties keep
@@ -150,6 +155,13 @@ replaced, keeping the target's permission bits.
   `delete` keeps a
   private recovery copy and moves nested children up. Use `--file PATH` to
   target a specific file.
+- `plans add-missing-ids [--dry-run] [--count] [PLAN.md]` assigns compact
+  UUIDv7 IDs to open and completed checkboxes in the selected file. It prints
+  the changed lines with line numbers. A dry run prints the proposed lines
+  with placeholders and allocates no IDs. Add `--count` to either mode for
+  just the number of affected rows. Existing ID fields stay in place,
+  including malformed values, which `plans validate` can flag. IDs generated
+  for legacy items record the migration time.
 - `plans validate` checks item format, metadata, IDs, relative paths and
   HTTP(S) URLs in the selected plan and child `PLAN.md` files. Child discovery
   uses `fd`, respects ignore rules, skips hidden directories and leaves
@@ -222,9 +234,10 @@ replaced, keeping the target's permission bits.
    task plus a context link.
 5. Update pointers in other documents (READMEs, documentation guides, code
    comments) that referred to moved sections.
-6. Convert completion stamps using their recorded offsets and assign missing
-   IDs. Record when migration assigned an ID to an item of unknown age. Run
-   `plans validate --no-breakouts` on the migrated file.
+6. Convert completion stamps using their recorded offsets. Preview missing IDs
+   with `plans add-missing-ids --dry-run` and assign them with
+   `plans add-missing-ids`. Record when migration assigned an ID to an item of
+   unknown age. Run `plans validate --no-breakouts` on the migrated file.
 
 ## Control
 
