@@ -1,0 +1,130 @@
+#!/usr/bin/env luajit
+
+local ffi = require("ffi")
+ffi.cdef [[
+char *realpath(const char *path, char *resolved);
+void free(void *ptr);
+int isatty(int fd);
+]]
+
+-- The public bin entry point and local installs can both be symlinks.
+local executable = ffi.C.realpath(arg[0], nil)
+assert(executable ~= nil, "cannot resolve plans executable")
+package.path = ffi.string(executable):match("^(.*)/") .. "/?.lua;" .. package.path
+ffi.C.free(executable)
+
+local meta = require("plan_meta")
+local support = require("plans_support")
+local usage = [=[usage: plans [list | show] [--open | --done | --all] [--blocked] [--no-breakouts]
+                    [--id ID] [--filter REGEX] [--filter-tags 'TAG TAG'] [--stale [YYYY-MM-DD]]
+                    [--added-at] [PLAN.md]
+       plans add TEXT [--subheading TITLE | --existing-subheading FILTER]
+                      [--tags 'TAG TAG'] [--context PATH] [--meta METADATA] [--file PLAN.md]
+       plans edit (--id ID | --filter TEXT) TEXT [--tags TAGS] [--context PATH]
+                     [--meta METADATA] [--file PLAN.md]
+       plans finish | delete (--id ID | --filter TEXT) [PLAN.md]
+       plans validate [--no-breakouts] [PLAN.md]
+
+Status aliases: --closed, --completed.
+Command aliases: insert, new, update, complete, drop.
+Short heading options: --sub, --existing-sub. List also accepts blocked and filter-tags.
+The default input is the nearest PLAN.md. Use --about for provenance.]=]
+
+local function usage_error(message)
+	support.fail(message .. "\n" .. usage, 2)
+end
+
+local commands = { list = "list", show = "list", validate = "validate", finish = "finish", complete = "finish",
+	add = "add", new = "add", insert = "add", edit = "edit", update = "edit",
+	delete = "delete", drop = "delete" }
+local modes = { ["--open"] = "open", ["--done"] = "done", ["--closed"] = "done",
+	["--completed"] = "done", ["--all"] = "all" }
+local flags = { ["--no-breakouts"] = "local_only", ["--added-at"] = "added_at",
+	["--blocked"] = "blocked", blocked = "blocked" }
+local arguments = { ["--filter"] = "filter", ["--id"] = "id", ["--sub"] = "subheading",
+	["--subheading"] = "subheading", ["--existing-sub"] = "existing_subheading",
+	["--existing-subheading"] = "existing_subheading", ["--context"] = "context",
+	["--tags"] = "tags", ["--filter-tags"] = "filter_tags", ["filter-tags"] = "filter_tags",
+	["--meta"] = "metadata", ["--file"] = "path" }
+
+local command = commands[arg[1]]
+local options = {command = command or "list", metadata = {}}
+local needs_text = command == "add" or command == "edit"
+local positionals, literal, i = {}, false, command and 2 or 1
+while i <= #arg do
+	local value = arg[i]
+	local name = not literal and arguments[value]
+	if not literal and (value == "--help" or value == "-h") then
+		print(usage)
+		os.exit(0)
+	elseif not literal and value == "--about" then
+		print("plans is the LuaJIT project plan viewer and editor from llm_skills/planning-work.")
+		os.exit(0)
+	elseif not literal and modes[value] then
+		if options.mode and options.mode ~= modes[value] then usage_error("choose one status filter") end
+		options.mode = modes[value]
+	elseif not literal and flags[value] then
+		options[flags[value]] = true
+	elseif not literal and value == "--stale" then
+		options.stale = true
+		local next_value = arg[i + 1]
+		if next_value and next_value:match("^%d%d%d%d%-") and not next_value:match("%.md$") then
+			if not meta.day(next_value) then usage_error("--stale needs YYYY-MM-DD") end
+			options.stale, i = next_value, i + 1
+		end
+	elseif name then
+		local input = arg[i + 1]
+		if not input or not input:match("%S") or input:find("[\r\n%z]") then
+			usage_error(value .. " needs a nonempty single-line argument")
+		end
+		i = i + 1
+		if name == "filter_tags" or name == "tags" then
+			while arg[i + 1] and (arg[i + 1]:match("^#[%w_%-]+$")
+				or (name == "filter_tags" and not flags[arg[i + 1]] and not arguments[arg[i + 1]]
+					and arg[i + 1]:match("^[%w_][%w_%-]*$"))) do
+				input, i = input .. " " .. arg[i + 1], i + 1
+			end
+		end
+		if name == "metadata" then options.metadata[#options.metadata + 1] = input
+		elseif options[name] then usage_error(value .. " may only be specified once")
+		else options[name] = input end
+	elseif not literal and value == "--" then
+		literal = true
+	elseif not literal and value:sub(1, 1) == "-" then
+		usage_error("unknown option " .. value)
+	else
+		positionals[#positionals + 1] = value
+	end
+	i = i + 1
+end
+
+if needs_text then
+	options.text = table.remove(positionals, 1)
+	if not options.text then usage_error("expected item text") end
+end
+if #positionals > 1 or (#positionals > 0 and options.path) then usage_error("expected one plan file") end
+options.path = options.path or positionals[1]
+if options.subheading and options.existing_subheading then usage_error("choose one destination heading") end
+if options.command ~= "add" and (options.subheading or options.existing_subheading) then
+	usage_error("heading options require add")
+end
+if not needs_text and (options.tags or options.context or #options.metadata > 0) then
+	usage_error("metadata options require add or edit")
+end
+if options.command ~= "list" and (options.mode or options.added_at or options.blocked
+	or options.filter_tags or options.stale) then usage_error("listing options require list") end
+local targeting = options.command == "finish" or options.command == "edit" or options.command == "delete"
+if targeting then
+	if (options.filter == nil) == (options.id == nil) then usage_error("choose exactly one of --id or --filter") end
+elseif options.command ~= "list" and (options.id or options.filter) then
+	usage_error("unexpected item selector")
+end
+
+options.mode = options.mode or (options.id and "all" or "open")
+local path = options.path or support.nearest()
+if not path and options.command == "add" then path = "PLAN.md" end
+if not path then support.fail("no PLAN.md found in this directory or its parents") end
+
+if options.command == "list" then require("plans_view").execute(options, path)
+elseif options.command == "validate" then require("plans_validate").execute(options, path)
+else require("plans_edit").execute(options, path) end

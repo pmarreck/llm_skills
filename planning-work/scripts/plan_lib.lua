@@ -67,7 +67,7 @@ end
 -- in the target's directory takes every checked write, fsync and close, then
 -- is renamed over the target. On any failure the temporary file is removed,
 -- the target is untouched, and (nil, message) is returned. Linux and macOS.
-function M.write_file(path, content)
+function M.write_file(path, content, new_mode)
 	path = M.realpath(path)
 	if not path then return nil, "cannot resolve the directory of the output file" end
 	local mode
@@ -79,7 +79,7 @@ function M.write_file(path, content)
 	else
 		local mask = ffi.C.umask(0)
 		ffi.C.umask(mask)
-		mode = bit.band(0x1b6, bit.bnot(mask)) -- 0666 & ~umask
+		mode = new_mode or bit.band(0x1b6, bit.bnot(mask)) -- 0666 & ~umask
 	end
 	local dir = path:match("^(.*)/[^/]*$") or "."
 	local template = ffi.new("char[?]", #dir + 32)
@@ -120,14 +120,15 @@ function M.join_lines(lines)
 end
 
 -- Canonical absolute path, following symlinks. For a file that does not exist
--- yet, the directory is resolved and the name appended.
-function M.realpath(path)
+-- yet, the directory is resolved and the name appended unless must_exist.
+function M.realpath(path, must_exist)
 	local r = ffi.C.realpath(path, nil)
 	if r ~= nil then
 		local s = ffi.string(r)
 		ffi.C.free(r)
 		return s
 	end
+	if must_exist then return nil end
 	local dir, name = path:match("^(.*)/([^/]*)$")
 	if not dir then dir, name = ".", path end
 	if dir == "" then dir = "/" end

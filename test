@@ -143,7 +143,7 @@ fi
 # only reports; malformed dates fail in the test above.
 "$ROOT/bin/skill-review-dates" 2>/dev/null | sed 's/^/NOTE: re-verify skill guidance, /'
 
-if "$ROOT/tests/cli/test_planning_work"; then
+if "$ROOT/tests/cli/test_planning_work" && "$ROOT/tests/cli/test_plans_commands"; then
 	printf 'PASS: planning-work PLAN.md helpers\n'
 else
 	printf 'FAIL: planning-work PLAN.md helpers\n' >&2

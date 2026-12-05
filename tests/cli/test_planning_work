@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Prove the planning-work helpers: line classification over a closed set,
-# wrapped-item unwrapping, lint verdicts, and deterministic retirement.
+# wrapped-item unwrapping, lint verdicts, deterministic retirement and listing.
 
 set -u
 
@@ -387,5 +387,97 @@ ln -s canon/wrap.md "$sandbox/linked-wrap.md"
 [ -L "$sandbox/linked-wrap.md" ] || fail "unwrap keeps the symlink"
 grep -qF -- '- [ ] wrapped tail' "$sandbox/canon/wrap.md" || fail "unwrap writes the canonical target"
 assert_equal "unwrap keeps the target's mode" "640" "$(mode_of "$sandbox/canon/wrap.md")"
+
+# A project name identifies a breakout only when unique. Explicit links move
+# the breakout to the intended item, and the same file is shown only once.
+workspace="$sandbox/workspace"
+viewer="$ROOT/bin/plans"
+mkdir -p "$workspace/alpha/backend" "$workspace/beta" "$workspace/space project" "$workspace/project" "$workspace/src"
+cat > "$workspace/PLAN.md" <<'EOF'
+# PLAN
+## Active
+- [ ] Review alpha briefly
+- [ ] Compare alpha and beta
+- [ ] Track [the active program](alpha/PLAN.md#active)
+  - [x] Local completed step
+- [x] Completed parent
+  - [ ] Open next step
+- [ ] Track space project (context: [plan](<space project/PLAN.md>))
+- [ ] Inspect escape/PLAN.md and loop/PLAN.md
+## Completed only
+- [X] Retained completion
+```
+- [ ] Fenced example
+```
+EOF
+cat > "$workspace/alpha/PLAN.md" <<'EOF'
+# PLAN
+## Alpha active
+- [ ] Alpha café
+- [ ] Track backend
+- [x] Alpha complete
+EOF
+printf '# PLAN\n## Backend\n- [ ] Backend open\n' > "$workspace/alpha/backend/PLAN.md"
+printf '# PLAN\n- [ ] Beta open\n' > "$workspace/beta/PLAN.md"
+printf '# PLAN\n- [ ] Space open\n' > "$workspace/space project/PLAN.md"
+printf '# PLAN\n- [ ] Wrong suffix project\n' > "$workspace/project/PLAN.md"
+ln -s .. "$workspace/escape"
+ln -s . "$workspace/loop"
+printf '# PLAN\n- [ ] Outside content\n' > "$sandbox/PLAN.md"
+
+listed=$(cd "$workspace/src" && TERM=xterm LANG=en_US.UTF-8 "$viewer")
+assert_equal "plans opens nearest plan and prints plain ordered breakouts when piped" "$(cat <<'EOF'
+## Active
+- [ ] Review alpha briefly
+- [ ] Compare alpha and beta
+- [ ] Track [the active program](alpha/PLAN.md#active)
+
+  ## alpha/PLAN.md
+
+    ## Alpha active
+    - [ ] Alpha café
+    - [ ] Track backend
+
+      ## backend/PLAN.md
+
+        ## Backend
+        - [ ] Backend open
+> Completed parent
+  - [ ] Open next step
+- [ ] Track space project (context: [plan](<space project/PLAN.md>))
+
+  ## space project/PLAN.md
+
+    ## PLAN
+    - [ ] Space open
+- [ ] Inspect escape/PLAN.md and loop/PLAN.md
+EOF
+)" "$listed"
+assert_equal "--open matches the default" "$listed" "$("$viewer" "$workspace/PLAN.md" --open)"
+completed=$("$viewer" --done "$workspace/PLAN.md")
+assert_equal "--done keeps parent context and selects completed rows" "$(cat <<'EOF'
+## Active
+> Track [the active program](alpha/PLAN.md#active)
+  - [x] Local completed step
+
+  ## alpha/PLAN.md
+
+    ## Alpha active
+    - [x] Alpha complete
+- [x] Completed parent
+
+## Completed only
+- [x] Retained completion
+EOF
+)" "$completed"
+assert_equal "--closed aliases --done" "$completed" "$("$viewer" --closed "$workspace/PLAN.md")"
+everything=$("$viewer" --all "$workspace/PLAN.md")
+assert_equal "--all includes each open and completed row once" "14" "$(printf '%s\n' "$everything" | grep -c '^[ ]*- \[[ x]\] ')"
+assert_equal "--no-breakouts shows only the root rows" "9" "$("$viewer" --all --no-breakouts "$workspace/PLAN.md" | grep -c '^[ ]*- \[[ x]\] ')"
+assert_equal "no matching items produce empty output" "" "$("$viewer" --done "$workspace/beta/PLAN.md")"
+"$viewer" --all --open "$workspace/PLAN.md" >/dev/null 2>&1
+assert_equal "conflicting status flags return a usage error" "2" "$?"
+"$viewer" --all "$workspace/missing.md" >/dev/null 2>&1
+assert_equal "missing explicit input returns an I/O error" "1" "$?"
 
 exit "$failures"

@@ -1,7 +1,7 @@
 #!/usr/bin/env luajit
 -- plan-retire: move completed checkboxes out of PLAN.md into an append-only
 -- log, keeping the N most recently completed items for continuity.
--- Recency comes from the last YYYY-MM-DD [HH:MM] stamp on the item line;
+-- Recency comes from the done timestamp or a legacy completion stamp;
 -- undated items count as oldest. A done item with an open descendant is
 -- blocked and stays. Each retired item keeps its whole subtree and gains its
 -- section path, e.g. "- [x] [Active › parent item] text".
@@ -14,6 +14,7 @@
 local dir = (arg[0]:match("^(.*)/[^/]*$") or ".")
 package.path = dir .. "/?.lua;" .. package.path
 local lib = require("plan_lib")
+local meta = require("plan_meta")
 
 local DEFAULT_KEEP = 10
 local ANCESTOR_MAX = 60
@@ -67,9 +68,13 @@ local items = lib.items(lines, kinds)
 local eligible, blocked = lib.retirable(items)
 
 local function stamp(line)
+	local _, fields = meta.split(line)
+	local done = fields and meta.sort_key(fields.values.done)
+	if done then return done end
 	local key = ""
 	for d, rest in line:gmatch("(%d%d%d%d%-%d%d%-%d%d)(.?.?.?.?.?.?)") do
-		key = d .. " " .. (rest:match("^[ T](%d%d:%d%d)") or "00:00")
+		local time = rest:match("^[ T](%d%d:%d%d)") or "00:00"
+		key = meta.sort_key(d .. "T" .. time .. ":00Z") or key
 	end
 	return key
 end

@@ -1,6 +1,6 @@
 ---
 name: planning-work
-description: Keep a project's PLAN.md a short list of one-line checkboxes. Use when adding, completing, reorganizing or migrating PLAN.md items, when PLAN.md holds prose, wrapped items, design notes or a pile of completed items, or before a handoff or commit that touches PLAN.md. Its scripts unwrap items, retire completed ones to docs/PLAN_LOG.md, and lint the format.
+description: Keep a project's PLAN.md a short list of one-line checkboxes. Use when listing, adding, completing, reorganizing or migrating PLAN.md items, when PLAN.md holds prose, wrapped items, design notes or a pile of completed items, or before a handoff or commit that touches PLAN.md. Its scripts list items, unwrap them, retire completed ones to docs/PLAN_LOG.md, and lint the format.
 ---
 
 # Planning work
@@ -33,14 +33,28 @@ a competing one; the table names the default only.
 - Each item is exactly one line: `- [ ] text` or `- [x] text`. Nested
   checkboxes are indented (one tab per level is the convention; lint accepts
   any deeper indentation).
-- No prose paragraphs, plain bullets, block quotes, code fences or
-  hard-wrapped continuation lines. When an item needs more than one line of
-  explanation, write the explanation in `docs/plan_context/<topic>.md` and end
-  the item with `(context: docs/plan_context/<topic>.md)`.
-- When checking an item off, append its completion stamp in the project's
-  local time with its zone label, e.g. `(done 2026-09-23 10:15 EDT)`, and the
-  commit that delivered it. `plan-retire` ranks recency by the last
-  `YYYY-MM-DD [HH:MM]` on the line; an undated completion counts as oldest.
+- Put metadata at the end of the item in one parenthesized list of unquoted
+  `key: value` pairs separated by `, `. Use each key once and reserve the
+  literal comma-space for separating pairs. Put longer prose in a context
+  file.
+- `id` is required for every new item. Use `plans add` or generate a compact
+  UUIDv7 with `uuidv7`. Keep the ID when editing. `plans validate` also
+  reports legacy items that still need IDs.
+- `context` links to a file relative to its PLAN.md or to an HTTP(S) URL.
+  Use Markdown links or bare HTTP(S) URLs for other links in item text.
+- `done` is required on checked items. Use `datetime --rfc3339` for new
+  completion times.
+- `commit` records the Git commit that delivered the work or is being tracked.
+  Use a full or unambiguous abbreviated hash, such as `commit: 0cb48e9`.
+- `blocker` records what prevents progress. Use `SCS review` for review by
+  the Senior Construct Swarmlord. SCS replaces BDFN. You can also name an
+  agent or project or give the reason in English. Clear the blocker when it
+  is resolved.
+- `tags` is a space-separated list of hashtags. Hyphens are allowed inside
+  tags. `ETC` is a nonnegative number of estimated agent-hours to completion.
+- Keep each item on one line. Put longer notes in `docs/plan_context/` and
+  link them via `context`. Keep prose paragraphs, plain bullets, block quotes
+  and fenced code out of the checklist.
 - **Completed questions must carry their answers.** When an item records a
   question from the owner, retain the question (or its recognizable subject)
   and append a concise `Answer: ...` on that same checked-off line. Include the
@@ -56,7 +70,7 @@ a competing one; the table names the default only.
 Example:
 
 ```markdown
-- [x] Can the decoder consume stdin? Answer: Yes for sequential input; random-access decoding needs a seekable source (context: docs/plan_context/input-modes.md; done 2026-10-26 14:40 EDT; commit abc1234).
+- [x] Can the decoder consume stdin? Answer: Sequential input works. Random access requires a seekable source. (context: docs/plan_context/input-modes.md, done: 2026-12-04T14:17:36.275021030-05:00, commit: abc1234, id: 019a2749000070008000000000000001)
 ```
 
 ## Execute open work continuously
@@ -91,13 +105,66 @@ existing authorized restart mechanism without pretending a scheduler exists.
 
 ## Scripts
 
-All three are LuaJIT, take the plan path as the final argument (default
-`PLAN.md`), and print usage with `--help`. They use POSIX calls through the
-LuaJIT FFI and support Linux and macOS; native Windows is not supported.
+The helpers use LuaJIT and POSIX calls and print usage with `--help`. The
+editing and linting helpers take a plan path and default to `PLAN.md` in the
+current directory.
 Supported inputs are readable ordinary files, or symlinks to them, with no
 concurrent writers. Writes follow symlinks: the link stays and its target is
 replaced, keeping the target's permission bits.
 
+- `plans [list | show] [--open | --done | --closed | --completed | --all] [PLAN.md]`
+  lists the nearest plan from your current directory or an explicit file. It
+  defaults to open items. `--done` and `--closed` show completed items still in
+  the plan. `--all` shows both. Pass `docs/PLAN_LOG.md` to view retired work.
+  A parent outside the filter appears as a context line if a child matches.
+  TTY output uses color and UTF-8 markers where available. Redirected
+  output uses plain checkbox lines and retains the text's original UTF-8.
+  The executable is available as `bin/plans` in the shared skills checkout.
+- `plans --id ID` and `plans show --id ID` look up an item by literal
+  substring. Both include open and completed matches unless you specify a
+  status filter.
+- `plans list` accepts `--blocked` or `blocked`, `--filter REGEX` (an `rg`
+  expression), and `--filter-tags '#tag-one #tag-two'` or `filter-tags`.
+  Tag matches are ranked by how many requested tags they contain. Ties keep
+  plan order. `--added-at` prefixes each item with its UUIDv7 timestamp or
+  `UNKNOWN`. `--stale` groups open items aged 7 to 27 days and open items at
+  least 28 days old. `--stale YYYY-MM-DD` selects open items added before that
+  local date. Items without a valid ID have no known age. Tag and stale
+  views print matching rows in ranked order. Terminals get underlined OSC 8
+  links and color for recognized metadata keys. Context paths are linked at
+  display time relative to the plan that contains them, including legacy
+  items. Plain output preserves the source text.
+- `plans add TEXT` (aliases `insert`, `new`) appends an item and assigns its
+  ID. `--sub` or `--subheading` creates a section. `--existing-sub` or
+  `--existing-subheading` requires one section matching a literal search.
+  Use `--tags`, `--context` and `--meta` to set metadata. `--meta` accepts a
+  JSON object with string values such as `'{"blocker":"SCS review","ETC":"1.5"}'`
+  or a suffix such as `'(blocker: SCS review, ETC: 1.5)'`.
+- `plans finish` (`complete`), `plans edit` (`update`) and `plans delete`
+  (`drop`) accept `--id ID` or `--filter TEXT`. Both selectors use a literal
+  substring for legacy compatibility and need exactly one matching row.
+  `finish` checks the row off, stamps it and clears its blocker. `edit` takes
+  replacement text and the same metadata options as `add`. An explicit
+  replacement suffix replaces optional metadata and preserves the ID and
+  existing completion time unless a new completion time is supplied.
+  `delete` keeps a
+  private recovery copy and moves nested children up. Use `--file PATH` to
+  target a specific file.
+- `plans validate` checks item format, metadata, IDs, relative paths and
+  HTTP(S) URLs in the selected plan and child `PLAN.md` files. Child discovery
+  uses `fd`, respects ignore rules, skips hidden directories and leaves
+  directory symlinks untraversed. When the selected plan is in `~` or
+  `~/Code`, discovery checks only immediate child directories. Start from a
+  project plan to check its descendants. An explicitly selected plan can be
+  inside an ignored directory. Use `--no-breakouts` to validate the selected
+  file alone. Diagnostics include the source file and line. URL checks use
+  `curl`, write commands use `uuidv7` and `datetime`, and JSON metadata uses
+  LuaJIT's `lua-cjson` module.
+- For a breakout, put a relative link such as `[project plan](repo/PLAN.md)`
+  in an open item. `plans` also recognizes an exact directory name that uniquely
+  identifies a child plan in the item's text. An explicit link takes priority
+  over a name match elsewhere in that plan. Each child plan is expanded once,
+  with the same status filter. Use `--no-breakouts` for the selected file alone.
 - `scripts/plan-unwrap [--check] PLAN.md` joins hard-wrapped continuation lines
   into their list item. `--check` exits 1 when anything is wrapped. Fenced
   blocks and prose are left alone for a human or agent to relocate.
@@ -135,7 +202,7 @@ replaced, keeping the target's permission bits.
 
 ## Routine
 
-1. Complete an item by checking it and stamping it; for an owner question,
+1. Use `plans finish` to check and stamp an item. For an owner question,
    include the answer on the same line before marking it complete.
 2. Before committing a PLAN.md change, run `plan-retire` and then `plan-lint`.
    Commit PLAN.md and `docs/PLAN_LOG.md` together.
@@ -155,6 +222,9 @@ replaced, keeping the target's permission bits.
    task plus a context link.
 5. Update pointers in other documents (READMEs, documentation guides, code
    comments) that referred to moved sections.
+6. Convert completion stamps using their recorded offsets and assign missing
+   IDs. Record when migration assigned an ID to an item of unknown age. Run
+   `plans validate --no-breakouts` on the migrated file.
 
 ## Control
 

@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
+plans="$root/bin/plans"
+sandbox=$(mktemp -d "${TMPDIR:-/tmp}/plans-cli.XXXXXX")
+trap 'rm -rf -- "$sandbox"' EXIT
+export TZ=UTC
+export HOME="$sandbox/home" XDG_STATE_HOME="$sandbox/state"
+export PLANS_FIXTURE="$sandbox"
+mkdir -p "$sandbox/bin" "$sandbox/work/child" "$sandbox/home"
+export PATH="$sandbox/bin:$PATH"
+cd "$sandbox/work"
+
+cat > "$sandbox/bin/uuidv7" <<'STUB'
+set -euo pipefail
+if [[ ${1:-} == --extract-timestamp-ns ]]; then
+    [[ ${UUIDV7_NS_EXTRACT_OK:-} == 1 ]]
+    printf '%s\n' "$((16#${2:0:12} * 1000000 + 123))"
+else
+    count=0
+    if [[ -f "$PLANS_FIXTURE/ids" ]]; then read -r count < "$PLANS_FIXTURE/ids"; fi
+    count=$((count + 1))
+    printf '%s\n' "$count" > "$PLANS_FIXTURE/ids"
+    printf '%012x70008000%012x\n' 1796400000000 "$count"
+fi
+STUB
+cat > "$sandbox/bin/datetime" <<'STUB'
+set -euo pipefail
+[[ "$1" == --rfc3339 ]]
+if [[ ${2:-} == --from-epoch-ns ]]; then
+    date --utc --date="@$(( $3 / 1000000000 ))" '+%Y-%m-%dT%H:%M:%S.000000123+00:00'
+else
+    printf '2026-12-04T14:17:36.275021030-05:00\n'
+fi
+STUB
+cat > "$sandbox/bin/curl" <<'STUB'
+case "${!#}" in
+    https://example.invalid/good) printf 204 ;;
+    https://example.invalid/missing) printf 404 ;;
+    *) exit 42 ;;
+esac
+STUB
+for name in uuidv7 datetime curl; do
+    # Use the running Bash's path so these fixture commands also run in Nix.
+    sed "1i #!$BASH" "$sandbox/bin/$name" > "$sandbox/$name"
+    cp "$sandbox/$name" "$sandbox/bin/$name"
+    chmod u+x "$sandbox/bin/$name"
+done
+
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+includes() { [[ "$1" == *"$2"* ]] || fail "missing $2 in $1"; }
+excludes() { [[ "$1" != *"$2"* ]] || fail "unexpected $2 in $1"; }
+fails() {
+    if "$@" > "$sandbox/out" 2>&1; then fail "expected failure from $*"; fi
+}
+
+printf 'Reference\n' > 'docs file.md'
+luajit - "$root/planning-work/scripts" "$(pwd -P)" <<'LUA'
+package.path = arg[1] .. "/?.lua;" .. package.path
+local links = require("plans_links")
+local escape = "\27"
+local function includes(value, fragment)
+	assert(value:find(fragment, 1, true), "missing " .. fragment)
+end
+local legacy = "Check CI (commit 0cb48e9; context: docs file.md)."
+local modern = "Check CI (context: docs file.md, commit: 0cb48e9, custom: extra)"
+local uri = "file://" .. arg[2] .. "/docs%20file.md"
+for _, entry in ipairs({legacy, modern}) do
+	local rendered = links.render(entry, arg[2], true, true)
+	includes(rendered, escape .. "[36mcommit" .. escape .. "[0m")
+	includes(rendered, escape .. "[36mcontext" .. escape .. "[0m")
+	includes(rendered, escape .. "]8;;" .. uri .. escape .. "\\" .. escape .. "[4mdocs file.md")
+	assert(not rendered:find(escape .. "[36mcustom", 1, true))
+	assert(links.render(entry, arg[2], false, true) == entry)
+	local uncolored = links.render(entry, arg[2], true, false)
+	includes(uncolored, escape .. "]8;;" .. uri)
+	assert(not uncolored:find(escape .. "[36m", 1, true))
+end
+LUA
+"$plans" add 'First partial task' --sub 'Active work' --tags '#red #one'
+"$plans" new 'Task with all tags' --existing-sub 'Active' --tags '#red #green #extra' \
+    --meta '{"blocker":"SCS review","ETC":"1.5"}' --context 'docs%20file.md'
+"$plans" insert 'Second partial task' --existing-subheading 'Active work' --tags green
+"$plans" add 'Another ready task' --subheading Later --meta '(driver: project-agent)'
+"$plans" add 'Unrelated active task' --existing-sub Active
+ranked=$("$plans" filter-tags red green --no-breakouts)
+[[ $(printf '%s\n' "$ranked" | sed -n '1s/.*Task with all tags.*/yes/p') == yes ]] || fail "all tags should rank first"
+[[ $(printf '%s\n' "$ranked" | sed -n '2s/.*First partial.*/yes/p') == yes ]] || fail "equal scores should keep plan order"
+includes "$ranked" 'Second partial task'
+excludes "$ranked" 'Unrelated active task'
+[[ "$ranked" == "$("$plans" list --filter-tags '#red #green')" ]] || fail 'tag alias changed results'
+blocked=$("$plans" blocked)
+includes "$blocked" 'Task with all tags'
+excludes "$blocked" 'First partial'
+[[ "$blocked" == "$("$plans" --blocked)" ]] || fail 'blocked alias changed results'
+record=$(cat PLAN.md)
+includes "$record" 'context: docs%20file.md'
+includes "$record" 'blocker: SCS review'
+includes "$record" 'ETC: 1.5'
+[[ $(grep -n 'Unrelated active task' PLAN.md | cut -d: -f1) -lt $(grep -n '^## Later' PLAN.md | cut -d: -f1) ]] || fail 'existing heading placement'
+
+matches=$("$plans" list --filter '^(.*)partial task')
+includes "$matches" 'First partial task'
+includes "$matches" 'Second partial task'
+excludes "$matches" 'Task with all tags'
+fails "$plans" finish --filter 'partial task'
+grep -qE '^[0-9]+: - \[ \] First partial' "$sandbox/out" || fail 'ambiguous matches should report line numbers'
+grep -qE '^[0-9]+: - \[ \] Second partial' "$sandbox/out" || fail 'second match missing'
+fails "$plans" finish --filter 'No such task'
+fails "$plans" add 'No destination' --existing-sub Missing
+"$plans" add 'Duplicate heading item' --sub 'Active follow-up'
+fails "$plans" add 'Ambiguous destination' --existing-sub Active
+"$plans" update --id 'Task with all tags' 'Updated tasks' --meta '(ETC: 2)'
+updated=$("$plans" --filter 'Updated tasks')
+includes "$updated" 'blocker: SCS review'
+includes "$updated" 'ETC: 2,'
+id=$(printf '%s\n' "$updated" | sed -nE 's/.*id: ([[:xdigit:]]{32}).*/\1/p')
+[[ -n "$id" ]] || fail 'edited item needs ID'
+includes "$("$plans" --id "$id")" 'Updated tasks'
+"$plans" edit --id "$id" 'Unblocked tasks (ETC: 2)'
+replaced=$("$plans" --filter 'Unblocked tasks')
+includes "$replaced" "id: $id"
+excludes "$replaced" 'blocker:'
+"$plans" edit --id "$id" 'Ready to finish' --meta '(blocker: final external check)'
+"$plans" complete --id "$id"
+completed=$("$plans" --completed)
+includes "$completed" 'done: 2026-12-04T14:17:36.275021030-05:00'
+includes "$completed" "$id"
+excludes "$completed" 'blocker:'
+[[ "$completed" == "$("$plans" --done)" ]] || fail 'completed alias changed results'
+[[ "$completed" == "$("$plans" show --id "$id")" ]] || fail 'show by ID must include completed items'
+[[ -z $("$plans" --id "$id" --open) ]] || fail 'explicit open filter should exclude completed item'
+fails "$plans" finish --id "$id"
+fails "$plans" edit --id "$id" 'Invalid id overwrite (id: 019a2749000070008000000000000001)'
+"$plans" drop --filter 'Another ready task'
+excludes "$(cat PLAN.md)" 'Another ready task'
+recovery=$(find "$XDG_STATE_HOME/plans/deletions" -name '*.backup' -type f -print)
+[[ -r "$recovery" ]] || fail 'missing recovery snapshot'
+includes "$(cat "$recovery")" 'Another ready task'
+[[ $(stat -c %a "$recovery" 2>/dev/null || stat -f %Lp "$recovery") == 600 ]] || fail 'private recovery mode'
+
+id_at() { printf '%012x70008000%012x' "$(( $(date -u --date="$1" +%s) * 1000 ))" "$2"; }
+cat > child/PLAN.md <<EOF_AGE
+# PLAN
+## Dates
+- [ ] Recent (id: $(id_at 2026-12-01 12))
+- [ ] Weeks (id: $(id_at 2026-11-25 13))
+- [ ] Old (id: $(id_at 2026-10-24 14))
+- [x] Completed old (id: $(id_at 2026-10-22 15), done: 2026-11-02T22:01:04Z)
+- [ ] Legacy
+EOF_AGE
+stale=$("$plans" --stale child/PLAN.md)
+includes "$stale" 'Over 1 week old'
+includes "$stale" 'Over 1 month old'
+includes "$stale" 'Weeks'
+includes "$stale" 'Old'
+excludes "$stale" 'Recent'
+excludes "$stale" 'Legacy'
+excludes "$stale" 'Completed old'
+cutoff=$("$plans" --stale 2026-11-25 child/PLAN.md)
+includes "$cutoff" 'Old'
+excludes "$cutoff" 'Weeks'
+with_dates=$("$plans" --added-at child/PLAN.md)
+includes "$with_dates" '2026-10-24T00:00:00.000000123+00:00 - [ ] Old'
+includes "$with_dates" 'UNKNOWN - [ ] Legacy'
+fails "$plans" --stale 2026-02-30 child/PLAN.md
+
+"$plans" validate --no-breakouts
+fails "$plans" validate
+includes "$(cat "$sandbox/out")" 'child/PLAN.md:7: missing id'
+sed -i '/Legacy/d' child/PLAN.md
+"$plans" add 'HTTP proof https://example.invalid/good' --file child/PLAN.md
+"$plans" validate
+"$plans" add 'Broken refs [local file](absent.md) and https://example.invalid/missing' --file child/PLAN.md
+fails "$plans" validate
+includes "$(cat "$sandbox/out")" 'path does not exist (absent.md)'
+includes "$(cat "$sandbox/out")" 'URL returned HTTP 404'
+printf '%s\n' '- [ ] duplicate (id: '"$id"')' '- [ ] invalid (id: bogus, ETC: tomorrow, tags: no-hash)' \
+    '- [x] incomplete metadata (id: 019a2749000070008000000000000001)' \
+    '- [ ] malformed (id : wrong)' '- [ ] partial (blocker: external project) with trailing text.' >> child/PLAN.md
+fails "$plans" validate
+diagnostics=$(cat "$sandbox/out")
+for problem in 'duplicate id' 'id must be a compact UUIDv7' 'ETC must be' 'invalid or duplicate tag' \
+    'missing done' 'invalid metadata pair' 'metadata must be in one suffix'; do includes "$diagnostics" "$problem"; done
+
+discovery="$sandbox/discovery"
+mkdir -p "$discovery/docs/local/rebuild" "$discovery/.snapshot" "$discovery/live child" "$sandbox/outside"
+printf '/docs/local/\n' > "$discovery/.gitignore"
+printf '# PLAN\n## Active\n- [ ] Valid root (id: 019a2749000070008000000000000001)\n' > "$discovery/PLAN.md"
+for archived in "$discovery/docs/local/rebuild/PLAN.md" "$discovery/.snapshot/PLAN.md" "$sandbox/outside/PLAN.md"; do
+    printf '# PLAN\n## Old\n- [ ] Snapshot without metadata\n' > "$archived"
+done
+ln -s "$sandbox/outside" "$discovery/another-checkout"
+[[ $("$plans" validate "$discovery/PLAN.md") == 'Validated 1 plan' ]] || fail 'discovery must skip snapshot trees'
+printf '# PLAN\n## Active\n- [ ] Live child without metadata\n' > "$discovery/live child/work.md"
+ln -s work.md "$discovery/live child/PLAN.md"
+fails "$plans" validate "$discovery/PLAN.md"
+includes "$(cat "$sandbox/out")" 'live child/work.md:3: missing id'
+
+collection="$HOME/Code"
+mkdir -p "$collection/project/nested"
+cp "$discovery/PLAN.md" "$collection/PLAN.md"
+printf '# PLAN\n## Active\n- [ ] Valid child (id: 019a2749000070008000000000000002)\n' > "$collection/project/PLAN.md"
+cp "$discovery/live child/work.md" "$collection/project/nested/PLAN.md"
+[[ $("$plans" validate "$collection/PLAN.md") == 'Validated 2 plans' ]] || fail 'collection discovery must stop at immediate checkouts'
+fails "$plans" validate "$collection/project/PLAN.md"
+includes "$(cat "$sandbox/out")" 'project/nested/PLAN.md:3: missing id'
+
+printf '# PLAN\r\n## S\r\n- [ ] Parent\r\n\t- [ ] Child\r\n' > crlf.md
+"$plans" delete --filter Parent crlf.md
+printf '# PLAN\r\n## S\r\n- [ ] Child\r\n' > "$sandbox/crlf.expected"
+cmp crlf.md "$sandbox/crlf.expected"
+
+"$plans" add 'Concurrent one' --file concurrent.md &
+first=$!
+"$plans" add 'Concurrent two' --file concurrent.md &
+second=$!
+wait "$first"
+wait "$second"
+"$plans" validate --no-breakouts concurrent.md
+[[ $(grep -c 'Concurrent ' concurrent.md) == 2 ]] || fail 'concurrent add lost one item'

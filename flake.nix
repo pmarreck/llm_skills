@@ -29,6 +29,7 @@
 				bash
 				coreutils
 				diffutils
+			fd
 				findutils
 				gawk
 				gitMinimal
