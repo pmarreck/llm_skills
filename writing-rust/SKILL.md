@@ -117,6 +117,13 @@ the project test path. Keep tests isolated and fast. A compile success is not
 behavioral verification. Use property, differential, and exhaustive finite
 domain checks where the contract supports them.
 
+When Clippy's `large_unopt_stack_frames` flags a large dispatcher, inspect the
+whole unoptimized frame. The highlighted local can predate the changes that
+crossed the threshold. Move related operations and their large operand locals
+into a separate function when they belong together. Keep the configured bound
+and rerun Clippy on the combined configuration that failed. Use the existing
+behavior tests to verify the moved operations.
+
 For semantic fixtures that compile generated Rust, measure compilation and
 execution separately. If LLVM work dominates, try `CARGO_PROFILE_RELEASE_LTO=off`
 and `CARGO_PROFILE_RELEASE_OPT_LEVEL=0` scoped to those fixture builds. Compare
