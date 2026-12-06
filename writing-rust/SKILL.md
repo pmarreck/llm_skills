@@ -49,13 +49,9 @@ combined application fixture to check integration separately.
 
 ## Generating Rust with Lua
 
-Lua long strings delimited by `[[` and `]]` end at the first `]]`, which can
-occur in Rust indexing or array syntax. Use a matching long-bracket delimiter
-whose closing sequence does not appear in the source: `[=[...]=]`, then
-`[==[...]==]` or more equals signs as needed. Check the complete payload; the
-one-equals form is not universally safe. A long string also discards one
-newline immediately after its opener and normalizes line endings. If exact
-bytes matter, read the source as data or use byte-preserving escapes instead.
+Rust indexing and array syntax can contain `]]`. Follow the
+[Lua long-string rules](../writing-lua/SKILL.md#long-strings) when embedding
+Rust source in a Lua generator.
 
 ## Ownership and effects
 

@@ -91,6 +91,7 @@ for the full mechanism.
 | [`performance-profiling`](performance-profiling/SKILL.md) | Runtime/complexity/memory gates, hardware-qualified external history, retry diagnostics and explicit baseline epochs |
 | [`writing-nix`](writing-nix/SKILL.md) | Authoring, packaging, debugging, or contributing Nix code with current ecosystem context |
 | [`writing-rust`](writing-rust/SKILL.md) | Current Rust tooling, type-driven completeness, ownership and FFI boundaries |
+| [`writing-lua`](writing-lua/SKILL.md) | Lua and LuaJIT scripting, including safe long-string delimiters for embedded text and generated code |
 | [`writing-zig`](writing-zig/SKILL.md) | Version-aware Zig language, stdlib, build, testing, FFI and Nix dependency work |
 | [`upgrading-zig-16-to-17`](upgrading-zig-16-to-17/SKILL.md) | Assess and qualify authorized Zig 0.16 to 0.17 migrations |
 | [`writing-roc`](writing-roc/SKILL.md) | Current Roc syntax, compiler/platform version guards, pure-core design and tested examples |
