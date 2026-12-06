@@ -1,6 +1,6 @@
 ---
 name: hulk-bug-handoff
-description: Use when you find a bug outside your own project or change (a failing test, wrong output or broken tool you did not cause), when you are tempted to call a problem pre-existing or unrelated, when a bugfixN.diff file appears in your project root, or when a commit is refused because Hulk delivered bug fixes.
+description: Use when unrelated test failures or broken tools surface during another task, when Hulk delivers a bugfixN.diff, or when the pending-fix gate refuses a commit. Routes incidental bugs found outside your current work or an explicit Hulk assignment.
 ---
 
 # Handing bugs to Hulk
@@ -8,15 +8,17 @@ description: Use when you find a bug outside your own project or change (a faili
 Review after: **2027-05-28**. Hulk's delivery and gate were new on 2026-11-28; past
 that date, check this against `~/Code/hulk/INTENT.md` and the dotfiles' `git-pending-fix-gate`.
 
-Hulk is the fleet's dedicated bug-fixing agent (`~/Code/hulk`). It exists so that no bug
-gets waved off as "pre-existing", "unrelated" or "not mine". There is no such thing as a
-bug that is nobody's problem.
+Hulk takes incidental defects agents encounter while working on another task.
+The owner of a project handles bugs assigned directly to that project. Follow an
+explicit routing decision from the owner of the fleet.
 
 ## Fix it or hand it off; never walk past it
 
-- The bug is in your project, or your change caused it: fix it yourself, test first.
-- Otherwise: pipe it to `hulk-smash` and carry on with your task. That takes a minute and
-  is the whole job. Do not leave it as a remark in your report.
+- Fix bugs in your project or caused by your own change. Test first.
+- Send a bug directly assigned to a sibling project to that project's agent
+  using `llmsend`, with the reproduction and acceptance evidence.
+- Pipe incidental bugs outside your current work to `hulk-smash` and carry on
+  with your task. Include reproduction evidence so Hulk can start independently.
 
 A report looks like this (an illustration, not a real bug):
 
@@ -75,7 +77,7 @@ them to Peter.
 
 | Mistake | Instead |
 |---|---|
-| "This failure is pre-existing, unrelated to my change." | Fix it, or `hulk-smash` it, then continue. |
+| "This failure is pre-existing, unrelated to my change." | Identify the owner and route the evidence. Use Hulk for incidental bugs outside your current work. |
 | A bug report with no repro ("tests are flaky somewhere") | The command, its output, expected versus actual. |
 | Handing Hulk a bug in your own current change | Fix your own change; Hulk bounces those back. |
 | Deleting `bugfixN.diff` to unblock a commit | Apply the fix; the gate checks git, not the file. |

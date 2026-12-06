@@ -76,6 +76,12 @@ disappears, sometimes down to one constructor of a type. Apply fixes with
 mean, review the diff before keeping it, and commit first so the fixer cannot
 destroy uncommitted work.
 
+**Keep branch-only computations and their inputs in that branch.**
+When `NoPrematureLetComputation` flags the final expression, trace its
+bindings back to the branch guard. After the guard rules out a helm turn,
+only the active branch needs the turn angle, target heading and chart lookup.
+Move those bindings together so the next review can check the whole change.
+
 A successful compile proves types, not behavior. Test decoders against real
 payloads, including missing, `null` and wrong-typed fields.
 
@@ -119,6 +125,14 @@ same wrap in torpedo ETA formatting with `truncate`.
   unexpectedly resolves to a record constructor, check the alias names as
   well as the imports. For example, use `RovOrders` for a record and
   `UiStation.Rov` for the station variant.
+- Before passing a domain record to a function typed with an extensible
+  record, compare their shared field types and look up an existing caller.
+  Extra fields are accepted, but shared fields must match exactly, including
+  nested records and `Maybe` wrappers. For example, a patrol's environment
+  configuration can be required on the world and optional on a weather
+  function's input. Reuse the caller's projection if you need that weather
+  function, or read the concrete configuration if that already answers the
+  question.
 - A message carries only data its handler uses: `Time.every 1000 (\_ -> Tick)`
   rather than `Tick Time.Posix` with the time ignored.
 
