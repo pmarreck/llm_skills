@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<div id="root"></div>
+<pre id="log"></pre>
+<script type="module">
+import {mount, loadCustomEffects} from './runtime.js';
+const draws = [];
+loadCustomEffects(async () => ({default: ({defineEffect, defineSubscription, WireWriter}) => {
+  // A stand-in frame loop: five frames of two ticks each.
+  defineSubscription('air/frames', (args, host, emit) => {
+    let frames = 0;
+    const timer = setInterval(() => {
+      emit(new WireWriter().u32(2));
+      if (++frames === 5) clearInterval(timer);
+    }, 20);
+    return () => clearInterval(timer);
+  });
+  defineEffect('air/draw', args => { draws.push([args.u64(), args.f64()]); });
+}}));
+const app = await mount({wasm: './app.wasm', root: document.getElementById('root'), flags: ''});
+document.getElementById('table').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true}));
+setTimeout(() => {
+  document.getElementById('log').textContent = JSON.stringify({text: document.getElementById('table').textContent, draws});
+}, 400);
+</script>

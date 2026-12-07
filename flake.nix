@@ -126,6 +126,10 @@
 					# documented recipe turns CI red.
 					writing-roc-examples = import ./writing-roc/examples/checks.nix { inherit pkgs; };
 
+					# The writing-roc-joy example, built offline against the pinned Joy and
+					# joy-html tarballs and run in headless Chromium with Joy's runtime.
+					writing-roc-joy-examples = import ./writing-roc-joy/examples/checks.nix { inherit pkgs; };
+
 					# The writing-webassembly-text examples: hand-written WAT modules
 					# validated, then tested in two engines, wasmtime and Node's V8,
 					# so a feature one engine lacks turns CI red instead of shipping.

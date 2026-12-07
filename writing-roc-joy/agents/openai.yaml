@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing Roc + Joy"
+  short_description: "Joy web apps in Roc: the Elm architecture, custom JavaScript effects and wasm builds"
+  default_prompt: "Use $writing-roc-joy with $writing-roc to build and test this Joy app against its pinned Roc and Joy versions."
