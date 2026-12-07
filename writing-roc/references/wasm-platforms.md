@@ -212,3 +212,33 @@ and it keeps the embedder independent of Roc's internal representations.
   constants from a JavaScript physics module, including
   `0.0020833333333333333`, matched JavaScript's parse bit for bit. Write a
   leading zero (`0.5`, not `.5`); a leading dot does not parse.
+
+## Sending all arithmetic through a library
+
+Native binary64 arithmetic is already deterministic on wasm32, but a project
+may require every rounding operation to come from one library, so that a
+Roc module and another program provably use the same code. Roc operators
+cannot be effectful, so the arithmetic itself becomes hosted calls: declare
+`add! : F64, F64 => F64` and friends in the hosted module, forward each from
+the Zig host to the library's export (for example core_math_wasm's
+`cm_add_f64`), and write `add!(a, mul!(b, c))` where the source said
+`a + b * c`, keeping the original evaluation order. Every function that does
+arithmetic becomes effectful; effectful local closures (`at! = |a, c| ...`),
+effectful calls inside record fields and inside `and` conditions all
+compile (verified on 0.1.0, air_hockey `8f4e970`).
+
+Make the rule a build check, because the type checker cannot tell a
+forgotten `+` from an intended one: disassemble the linked module with
+wabt's `wasm-objdump -d` and fail on `(f32|f64|f32x4|f64x2).(add|sub|mul|div|sqrt)`.
+Also require the expected imports (`wasm-objdump -x -j Import`) and some
+float code in the disassembly, so a format change or an empty module cannot
+pass vacuously. Exact instructions (comparisons, `f64.neg`, `f64.abs`,
+`f64.floor`, integer conversions) can stay. Observed on 0.1.0:
+
+- Top-level constants derived from literals (`right = width - r`) are
+  evaluated at compile time and leave no instructions.
+- `F64.round_to_u64_try` compiles to `x + 0.5` then `f64.floor` (and
+  `x - 0.5` then `f64.ceil`), which such a check flags. For a value known to
+  be a whole number, `floor_to_u64_try` converts without arithmetic.
+- The cost of a call per operation was about 47% per physics step through a
+  JavaScript interface in Node, still a few microseconds.

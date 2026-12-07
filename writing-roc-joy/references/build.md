@@ -14,6 +14,13 @@ The Joy 0.35.0 release URL is a zstd tarball (sha256
 joy-html 0.18.0 is a separate zstd tarball (sha256
 `sha256-6FlEAvDWaBqEcgS/vPG/HzM3AcpnvG2vYKwJgYEwbt4=`).
 
+Joy and joy-html are Apache-2.0, and neither bundle includes the license
+text. A site that ships `runtime.js` or an app wasm (which links Joy's host
+and joy-html code) should ship both licenses; fetch them pinned to the
+release tags, as `https://raw.githubusercontent.com/niclas-ahden/joy/0.35.0/LICENSE`
+and the joy-html equivalent. Neither project has a NOTICE file (checked at
+0.35.0 and 0.18.0).
+
 Building an app needs neither Rust nor Joy's source: Roc links the app with
 the prebuilt host. The built module imports nothing; Joy's runtime talks to
 it through exported functions and buffers.
@@ -36,7 +43,13 @@ roc build --target=wasm32 --output=app.wasm app.roc
 ```
 
 Keep the canonical URLs in the committed `app.roc` and rewrite them only in
-the build directory, so the source stays what Joy's tools expect.
+the build directory, so the source stays what Joy's tools expect. Roc
+rejects an absolute path for a platform ("Absolute paths are not allowed for
+platform specifications"), so rewrite to a relative one. Run `roc fmt
+--check` on the app's own files before unpacking the bundles into the build
+directory, or name the files, so the check does not walk Joy's sources. Use
+`--opt=size` for an interface app: about 140 KB for a lobby-sized app, 50 KB
+gzipped.
 
 ## Serving and mounting
 
@@ -62,7 +75,11 @@ app.onPort('name', text => { });     // Port.send in Roc
 ```
 
 `mount` rejects unknown options; `wasm` (a URL or bytes), `root` and `flags`
-(a string, `""` when unused) are required. Serve `.wasm` as
+(a string, `""` when unused) are required. Passing bytes lets the page check
+the wasm against a digest first. Without hydration, mounting clears `root`
+and renders the app into it, so markup inside `root` works as a loading
+placeholder. `www/runtime.js` is self-contained (no dynamic imports), so
+serving it alone with the wasm is enough. Serve `.wasm` as
 `application/wasm` so the browser can compile while downloading.
 
 ## Joy's own tools

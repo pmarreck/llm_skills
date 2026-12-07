@@ -117,7 +117,8 @@ arbitrary precision or assume overflow is impossible.
 - Give a float literal its type with an annotation or a suffix:
   `0.61.F64`, `x : F64` then `x = 0.61`. Write the leading zero; `.5` does
   not parse. `F64` literals parse to the nearest binary64 value.
-- Conversions: `n.to_f64()` on integers; on `F64`, `round_to_u64_try`,
+- Conversions: `n.to_f64()` on integers; on `F64`, `round_to_u64_try` (which
+  compiles to an `f64.add` of 0.5 before flooring),
   `floor_to_u64_try`, `ceiling_to_u64_try` (each returns `Try`) and
   `to_u64_wrap`. `F64.to_bits` and `F64.from_bits` reinterpret the bits.
 - `F64.negate(x)` flips the sign bit, so it turns `0.0` into `-0.0`.

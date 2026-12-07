@@ -52,6 +52,33 @@ canvas a stable `id` and leave its contents to JavaScript; whether a view
 change can replace the element is not established here, so keep the canvas
 element's attributes constant across renders.
 
+## Laying out the interface around a canvas
+
+Keep the canvas out of Joy's tree entirely: make the mount root and the
+view's root element `display: contents`, so the elements the app renders
+become grid items of the page's container, and place the canvas there as a
+sibling with its own grid area. Joy then never renders, patches or replaces
+the canvas, and the drawing code can hold the element from page load
+(verified in Chromium, air_hockey `5a81913`):
+
+```css
+main { display: grid; grid-template-areas: "header" "score" "table" "footer"; }
+#ui, .ui { display: contents; }   /* mount root and the view's root div */
+header { grid-area: header; }  canvas { grid-area: table; }
+```
+
+## Modal dialogs
+
+Open and close a `<dialog>` with an effect that calls `showModal()` and
+`close()`. Do not learn about closes from the dialog's `close` event: it runs
+as a later task, and if an effect reopens the dialog first (say a network
+event arrives just after the person closed it), Chromium does not fire it,
+and the app keeps believing the dialog is open. Handle the close button as an
+ordinary `on_click` (not `<form method="dialog">`) and Escape as
+`on("cancel", Msg)`, both synchronous. If a browser closes the dialog
+without `cancel`, have the page report its `close` event only when the
+dialog is still closed by the time the event runs (verified in Chromium).
+
 ## Input and networking
 
 - `on_pointer_down` and friends report one pointer without an id. Track
