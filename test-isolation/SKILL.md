@@ -20,6 +20,11 @@ those things either. Global guidance delegates the detailed contract here.
   observe that it fails on the intended assertion. Then implement the behavior
   and run the same assertion again. A broken fixture or an import failure is
   insufficient evidence for the red step.
+- Keep the behavior and its passing regression in the same commit. For a
+  broad change, start with the smallest useful case through the normal entry
+  point, then extend it in independently green increments. Verify the
+  selected commit contents in isolation when other working-tree edits could
+  affect the result.
 - Keep unit-test fixtures, fake services, and captured effects in memory. Avoid
   physical disk I/O, including reading fixtures and writing logs, in the test
   loop. When the real filesystem adapter is itself under test, keep that check
