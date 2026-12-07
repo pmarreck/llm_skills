@@ -97,7 +97,8 @@ Check every exit status: 0 is clean, 1 means errors, and 2 means warnings
 only (for example, a redeclared name). Treat 2 as a failure in test runners.
 The compiler can continue running code with errors; printed results do not
 establish a passing build. `roc fmt` is opinionated: it indents with tabs,
-parenthesizes `if` conditions, sorts a platform's `exposes` list and rewrites
+parenthesizes inline `if (c) a else b` conditions but leaves block-form
+`if c { ... }` bare, sorts a platform's `exposes` and `requires` lists and rewrites
 `requires {} { ... }` as `requires { ... }`. Run it rather than hand-matching.
 
 Top-level `expect`s run with `roc test`. Expectations inside executed functions

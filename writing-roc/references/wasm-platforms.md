@@ -49,6 +49,48 @@ step_for_host! = || step!()
   build fails with "wasm32 LLVM builds require a relocatable wasm platform
   file or archive."
 
+## Keeping app state between calls
+
+A platform that calls the app repeatedly, such as a game session or an
+Elm-style model, can let Roc own the state: require a platform-level type and
+hand it to the host as an opaque `Box`:
+
+```roc
+	requires {
+		[Session : session] for bot! : () => {},
+		session_event! : Session, U64 => Session,
+		session_new! : () => Session,
+		step! : () => {}
+	}
+	provides {
+		"roc_session_new": session_new_for_host!,
+		"roc_session_event": session_event_for_host!,
+		"roc_session_drop": session_drop_for_host,
+	}
+
+session_new_for_host! : () => Box(Session)
+session_new_for_host! = || Box.box(session_new!())
+
+session_event_for_host! : Box(Session), U64 => Box(Session)
+session_event_for_host! = |boxed, kind| Box.box(session_event!(Box.unbox(boxed), kind))
+
+session_drop_for_host : Box(Session) -> {}
+session_drop_for_host = |_| {}
+```
+
+A `Box` crosses the C ABI as one pointer: the host declares
+`extern fn roc_session_event(session: *anyopaque, kind: u64) callconv(.c)
+*anyopaque`, keeps the returned pointer, and passes it back on the next call;
+Roc consumes the box it receives. To free the state, pass the box to the drop
+entry point. The app declares the type in its header,
+`app [Session, session_new!, ...]`, with `Session : MyModule.Session`.
+
+Roc 0.1.0's formatter sorts `requires` entries alphabetically, but the
+`[Session : session] for` clause must stay on the first entry for the header
+to parse. Put the clause on the entry that sorts first, even when that entry
+does not use the type; otherwise `roc fmt` produces a header the compiler
+rejects (verified on 0.1.0).
+
 ## Hosted functions are always effectful
 
 ```roc
