@@ -1,6 +1,7 @@
 # Modules, platforms and version-sensitive APIs
 
-Sources reviewed 2026-10-04 against the official revision recorded in `../SKILL.md`.
+Reviewed against Roc 0.1.0 (see `../SKILL.md`). Statements marked
+"verified" were checked with the 0.1.0 compiler.
 
 ## Type modules and public APIs
 
@@ -8,8 +9,11 @@ Sources reviewed 2026-10-04 against the official revision recorded in `../SKILL.
 functions/constants/nested types in its associated `.{ ... }` block; unrelated
 top-level helpers are private. A header like old `module [name]` is not the
 current type-module pattern. For utilities with no constructible values, use
-`Util :: [].{ ... }`. A type alias alone is not a supported module export at
-the reviewed revision.
+`Util :: [].{ ... }`. A type alias alone is not a supported module export.
+Type aliases nested in the associated block are exported with it (verified):
+`Physics :: [].{ Point : { x : F64, y : F64 } ... }` lets other modules write
+`Physics.Point`. Modules an app imports may themselves import the app's
+packages, including `import pf.Stdout` (verified).
 
 ```roc
 # Label.roc
@@ -35,7 +39,7 @@ selects a type within `Url.roc`. Package imports begin with the lowercase
 alias, e.g. `import json.Parser`. Import cycles are disallowed; place mutually
 recursive types together rather than creating cyclic modules.
 
-Source: [module rules](https://github.com/roc-lang/roc/blob/1a4df199210309bbb6befb1322f7435361bd01e1/docs/langref/modules.md).
+Source: [module rules](https://github.com/roc-lang/roc/blob/0.1.0/docs/langref/modules.md).
 
 ## App/package/platform boundary
 
@@ -63,26 +67,35 @@ the app entrypoint and owns foreign-function access. Cross-compiling an app
 therefore requires a compatible host artifact; Roc syntax alone does not
 guarantee every OS/architecture is supported.
 
-Sources: [platform architecture](https://github.com/roc-lang/roc/blob/1a4df199210309bbb6befb1322f7435361bd01e1/docs/langref/platforms.md),
-[packages](https://github.com/roc-lang/roc/blob/1a4df199210309bbb6befb1322f7435361bd01e1/docs/langref/packages.md).
+Every function a host provides is effectful; a hosted declaration with `->`
+is rejected (verified). A platform whose app entry points are pure can only
+receive effects as data from them. Platform headers, `hosted` blocks,
+`targets:` and wasm32 hosts are covered in
+[wasm-platforms.md](wasm-platforms.md).
+
+Sources: [platform architecture](https://github.com/roc-lang/roc/blob/0.1.0/docs/langref/platforms.md),
+[packages](https://github.com/roc-lang/roc/blob/0.1.0/docs/langref/packages.md).
 
 ## Toolchain and advanced-feature traps
 
-At the reviewed revision, upstream's Nix flake is in `src/flake.nix`, not
-the repository root. A candidate immutable source reference is
-`github:roc-lang/roc/1a4df199210309bbb6befb1322f7435361bd01e1?dir=src`.
-Its `.packages.<system>.roc` output builds the compiler in Debug and uses
-`zig_0_16`; `build.zig.zon` also requires at least Zig 0.16.0. Do not assume
-the newest Zig release is the intended compiler build toolchain.
+Prefer the release binary pinned by hash, as shown in `../SKILL.md` and
+[examples/checks.nix](../examples/checks.nix) (verified on Linux x86_64). The
+official `roc-lang/roc-overlay` flake carries nightlies only; it has no 0.1.0
+entry. Building the compiler from source uses `src/flake.nix` and needs Zig
+0.17.1 or newer (`build.zig.zon` at the tag); upstream itself recommends the
+overlay to avoid long builds. A wasm32 platform host built with Zig 0.17.1
+links with the 0.1.0 release (verified).
 
-The upstream flake marks Darwin compiler packages broken at this revision.
-This skill does not claim that those outputs were built successfully. Verify
-native packaging before promising Mac support; ignoring `meta.broken` alone
-does not repair a build. Keep package fetching declared in Nix so ordinary
-app tests can run without network access in the sandbox.
+Downloaded packages and platforms are fetched by URL at build time and are
+capped at 10 MB per package, 100 MB per transitive group and 512 MB for a
+platform (`--max-package-mb` raises the cap; from the release's CLI help).
+A sandboxed `nix build` has no network, so fetch each URL package as a
+fixed-output derivation and point the build at the unpacked copy, or vendor
+it. Keep package fetching declared in Nix so ordinary app tests can run
+without network access in the sandbox.
 
-Sources: [upstream Nix flake](https://github.com/roc-lang/roc/blob/1a4df199210309bbb6befb1322f7435361bd01e1/src/flake.nix),
-[compiler build manifest](https://github.com/roc-lang/roc/blob/1a4df199210309bbb6befb1322f7435361bd01e1/build.zig.zon).
+Sources: [upstream Nix flake](https://github.com/roc-lang/roc/blob/0.1.0/src/flake.nix),
+[compiler build manifest](https://github.com/roc-lang/roc/blob/0.1.0/build.zig.zon).
 
 - A header `roc: "nightly-..."` pin diagnoses mismatches but is not an enforced
   Nix toolchain selection. `roc fmt` can update an older nightly pin; inspect
@@ -99,5 +112,5 @@ Sources: [upstream Nix flake](https://github.com/roc-lang/roc/blob/1a4df19921030
 - A custom `--target=luajit` backend is a fork feature, not an assumed upstream
   CLI option. Inspect that fork's help, tests and limitations separately.
 
-Sources: [version pins and nominal identity](https://github.com/roc-lang/roc/blob/1a4df199210309bbb6befb1322f7435361bd01e1/docs/langref/modules.md#pinning-a-roc-version),
-[generic types](https://github.com/roc-lang/roc/blob/1a4df199210309bbb6befb1322f7435361bd01e1/docs/langref/types.md#where-clauses).
+Sources: [version pins and nominal identity](https://github.com/roc-lang/roc/blob/0.1.0/docs/langref/modules.md#pinning-a-roc-version),
+[generic types](https://github.com/roc-lang/roc/blob/0.1.0/docs/langref/types.md#where-clauses).

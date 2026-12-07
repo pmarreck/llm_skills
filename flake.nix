@@ -120,6 +120,12 @@
 					# example or its lemma names turns CI red.
 					writing-lean-examples = import ./writing-lean/examples/checks.nix { inherit pkgs; };
 
+					# The writing-roc examples, checked, tested and built with the pinned
+					# Roc 0.1.0 release binary, including a wasm32 platform with a Zig
+					# host run in Node.js: a compiler or Zig change that breaks the
+					# documented recipe turns CI red.
+					writing-roc-examples = import ./writing-roc/examples/checks.nix { inherit pkgs; };
+
 					# The writing-webassembly-text examples: hand-written WAT modules
 					# validated, then tested in two engines, wasmtime and Node's V8,
 					# so a feature one engine lacks turns CI red instead of shipping.
