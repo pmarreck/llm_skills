@@ -1,5 +1,9 @@
 # Dirtree: Stateful directory trees in the CLI for humans and LLMs. https://github.com/pmarreck/dirtree
 ver=1.2
+open=[
+	bin
+]
+
 annotate=[
 	ADR.tsv = Fleet decision log (TSV, printable-binary encoded fields); adr-0001 documents its own format
 	INTENT.md = Purpose and verification boundaries of the shared skills repository
@@ -36,7 +40,7 @@ annotate=[
 	memories/scripts/migrate-legacy = Previews or safely migrates legacy memories, preserving bodies and rendering creation instants as UTC.
 	mfic = Design/judge tests and gates for trustworthiness — Mechanically-Falsifiable Independent Controls for LLM-produced work.
 	onboard/SKILL.md = onboard skill: rebuild a dead session's context from its on-disk transcript (converse of handoff)
-	onboard/scripts/collect-claude-context = Bash: day-anchored session selection for a cwd, reduces and concatenates for a summarising subagent
+	onboard/scripts/collect-claude-context = Bash: day-anchored session selection for a cwd, reduces and concatenates for a summarizing subagent
 	onboard/scripts/reduce-claude-transcript = LuaJIT: reduce one Claude session .jsonl to Markdown ~18x smaller; whitelisted record types, unknown = hard error
 	performance-profiling = Cross-agent runtime, complexity, memory and external-history benchmark contract
 	performance-profiling/references/simd-and-vectorization.md = Measured SIMD opportunity review, correctness, portable dispatch and evidence requirements
