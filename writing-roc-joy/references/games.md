@@ -79,6 +79,30 @@ ordinary `on_click` (not `<form method="dialog">`) and Escape as
 without `cancel`, have the page report its `close` event only when the
 dialog is still closed by the time the event runs (verified in Chromium).
 
+The model's `open` flag and the page's dialog are two copies of one fact.
+Derive the open and close effects from the flag in one place, never by
+hand in each branch: wrap `update` so every message goes through it, and
+append an effect whenever `open` differs between the model before and
+after. No branch can then change the flag and forget the dialog, and the
+branches stop mentioning the dialog at all. Air Hockey sent the effects by
+hand, and one branch cleared the flag without closing the dialog, so its
+close button did nothing (air_hockey `71534dd` fixed the branch, and
+`484ba46` the structure; disabling the wrapper there fails six expects):
+
+```roc
+## `change` is what `update` was: it handles each message.
+update = |model, msg| {
+	(next, effects) = change(model, msg)
+	shown = if (next.lobby.open == model.lobby.open) [] else [show_lobby(next.lobby.open)]
+	(next, effects.concat(shown))
+}
+```
+
+Joy's `DOM.show_modal` and `DOM.close_modal` do the opening and closing,
+but their JavaScript is not in the bare `www/runtime.js` (see
+[build.md](build.md)). A site that serves that file alone needs its own
+small custom effect instead.
+
 ## Input and networking
 
 - `on_pointer_down` and friends report one pointer without an id. Track

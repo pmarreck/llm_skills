@@ -8,8 +8,11 @@ The Joy 0.35.0 release URL is a zstd tarball (sha256
 - `main.roc` and the platform modules;
 - `targets/wasm32/host.wasm`, Joy's prebuilt Rust host, and
   `host-hot.wasm` for hot reloading;
-- `www/runtime.js` (every feature, for development), `www/joy.js` (the
-  loader), `www/features/*.js` and minified copies under `www/min/`.
+- `www/runtime.js` (Joy's core), `www/joy.js` (the loader),
+  `www/features/*.js` and minified copies under `www/min/`. The platform
+  modules' own effects, such as `DOM.show_modal`, `Clipboard` and `Http`,
+  live only in `www/features/`; `./joy build` appends the ones an app's wasm
+  names to its `runtime.js`. No file in the bundle holds them all.
 
 joy-html 0.18.0 is a separate zstd tarball (sha256
 `sha256-6FlEAvDWaBqEcgS/vPG/HzM3AcpnvG2vYKwJgYEwbt4=`).
@@ -79,7 +82,12 @@ app.onPort('name', text => { });     // Port.send in Roc
 the wasm against a digest first. Without hydration, mounting clears `root`
 and renders the app into it, so markup inside `root` works as a loading
 placeholder. `www/runtime.js` is self-contained (no dynamic imports), so
-serving it alone with the wasm is enough. Serve `.wasm` as
+serving it alone with the wasm is enough for an app whose effects are its
+own custom ones. A platform module's effect then has no JavaScript and
+does nothing, which no build step catches: `DOM.show_modal` left a dialog
+closed in Chromium (Joy 0.35.0, air_hockey, 2026-12-08). Adding
+`www/features/*.js` to a hand-built runtime was not tried; Joy's
+`tools/runtime` does it for `./joy build`. Serve `.wasm` as
 `application/wasm` so the browser can compile while downloading.
 
 ## Joy's own tools
