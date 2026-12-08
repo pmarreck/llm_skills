@@ -173,6 +173,13 @@ are API facts and gaps of this release, not permanent language rules.
   `() -> T`.
 - An effectful call inside a function annotated `->` reports the effectful
   name as not in scope.
+- A value that is not a function cannot be polymorphic: `none : List(a)`
+  with `none = []`, at the top level or in an associated block, is a
+  `value is not polymorphic` error. Write a concrete type, `_` for the parts
+  to infer, or make it a function of `{}` (`none : {} -> List(a)`,
+  `none = |{}| []`, called as `none({})`). This catches shared effect
+  constants in helper modules, such as `check : Effect.Effect(msg)` in a Joy
+  app; write `check : {} -> Effect.Effect(msg)` instead.
 - In a headerless script (`main! = |args| { ... }` with no `app` header),
   `echo!(s)` writes exactly `s` with no trailing newline.
 - `roc check name` for an extensionless file is read as a package shorthand

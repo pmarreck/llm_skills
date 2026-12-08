@@ -31,7 +31,12 @@ normalize = |text| text.trim()
 Elsewhere, `import Label` permits `Label.new(" example ")` and the associated
 method `label.to_str()`. It does not expose `normalize` or the opaque backing
 record. `import Label as L` renames the import; `exposing [new]` brings an
-associated item into unqualified scope.
+associated item into unqualified scope. Do not list the type itself:
+`import Label exposing [Label, new]` is a `redundant expose` error on 0.1.0,
+because importing a type module already exposes its type (verified
+2026-12-07). The same holds for a package's type modules, such as
+`import html.Html exposing [Html, div]` in a Joy app; write
+`exposing [div]` and use `Html(msg)` as before.
 
 Directory traversal uses `/`, nested type selection uses `.`. For example,
 `import Internal/Parser` loads `Internal/Parser.roc`, while `import Url.ParseErr`
