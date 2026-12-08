@@ -46,6 +46,9 @@ reassignment/shadowing generates diagnostics. Local mutable loops use
 
 For a function `f(a, b)`, `a |> f(b)` passes the left side first. Dot-call methods
 resolve statically through the value's type; they are not dynamic object dispatch.
+So `record.field(x)` calls a method named `field`, even when the record has a
+function in that field: Roc 0.1.0 reports a missing method. Bind the field to a
+name first (`choose = on.level`, then `choose(x)`).
 
 ## Types and errors
 
