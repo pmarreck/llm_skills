@@ -21,6 +21,11 @@ Sources: [official syntax example](https://github.com/roc-lang/roc/blob/0.1.0/te
 [tutorial](https://github.com/roc-lang/roc/blob/0.1.0/docs/mini-tutorial-new-compiler.md).
 The older column is a dialect warning, not a mechanical migration recipe.
 
+`hosted` is a keyword (the platform header's section), so it cannot name a
+record field: `{ ..model, hosted: x }` fails to parse with
+`expected_expr_record_field_name ... KwHosted` (Roc 0.1.0, verified
+2026-12-08). Pick another name, such as `table` or `host_settings`.
+
 ## Expressions and data
 
 ```roc
