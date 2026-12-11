@@ -1,6 +1,6 @@
 ---
 name: writing-rust
-description: Write, test, review, or debug Rust code. Focuses on current toolchain verification, type-driven completeness, ownership at FFI boundaries, and Nix-controlled builds.
+description: Write, test, review, or debug Rust code. Covers current toolchains, explicit module dependencies, type-driven completeness, ownership at FFI boundaries, and Nix-controlled builds.
 ---
 
 # Writing Rust
@@ -14,6 +14,15 @@ contract.
 
 When stamping build identity, follow the shared
 [build revision rule](../writing-nix/references/build-revisions.md).
+
+## Declare module dependencies up front
+
+In new and changed modules, put explicit `use` declarations for project-owned
+cross-module dependencies in the module's leading import block. Call through the
+imported item or module alias. Apply the same rule to inline modules. Use
+rust-analyzer to resolve ambiguous names and method origins. For enforceable
+checks, graph limits and avoiding expensive crate rebuilds, read the
+[module dependencies and recompilation guide](references/module-dependencies.md).
 
 ## Encode completeness in types
 
