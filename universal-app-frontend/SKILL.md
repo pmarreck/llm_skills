@@ -1,6 +1,6 @@
 ---
 name: universal-app-frontend
-description: Choose or evolve the shared native desktop frontend stack for Linux, macOS and Windows. Use before scaffolding a GUI, selecting GPUI crates/components, or adapting the Mecha application pattern. Covers package identity, compatible pins, UI/domain boundaries and native qualification; not a mandate to replace an existing frontend.
+description: Choose or evolve the shared native desktop frontend stack for Linux, macOS and Windows. Use before scaffolding a GUI, selecting GPUI crates/components, or adapting the Mecha application pattern. Covers package identity, compatible pins, UI/domain boundaries, portable preferences, local app state and native qualification.
 ---
 
 # Universal application frontend
@@ -15,6 +15,15 @@ Read project intent and its existing manifests first. A specified alternative
 or established frontend remains in scope; do not migrate it merely because this
 skill loaded. If the owner chooses a better stack later, update this decision
 and its evidence rather than maintaining contradictory defaults.
+
+## Separate preferences from machine-local state
+
+Store portable colors, fonts and ignore rules in `prefs.json`. Store window
+geometry, current playlists, configured repositories, machine-specific paths
+and login state in local `state.json`. Both files live in the application's
+config directory. Use the same convention for persisted CLI settings. The
+reference covers Git sync, migration and optional PrintableBinary encoding.
+[Application settings guidance](references/app-preferences-and-state.md)
 
 ## Resolve package identity before writing UI code
 
