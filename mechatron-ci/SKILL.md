@@ -27,6 +27,15 @@ the existing CPU/memory/resource controls. Verify deployed worker capacity and
 timeout enforcement with the infrastructure owner before claiming they are live;
 this policy update is not evidence of service activation.
 
+Enabling `ca-derivations` in a daemon permits project opt-ins. CI builds gain
+early cutoff only after a project marks a step as content-addressed and the
+resolved output stays identical across input changes. Keep the project opt-in
+until every evaluator and active builder route is qualified, including the
+Darwin remote builder where used. Measure source-changing runs before counting
+on savings within a job budget. The CPU time and instruction-count pilot is
+observe-only. Continue applying the elapsed-time policy above.
+[Content-addressed derivations](../writing-nix/references/content-addressed-derivations.md)
+
 Read the canonical human guide before acting:
 
 ```text

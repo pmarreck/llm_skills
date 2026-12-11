@@ -61,6 +61,11 @@ source filtering, path inputs, flake outputs, or missing-source failures.
   [references/derivations-and-packaging.md](references/derivations-and-packaging.md)
   for dependency roles, phases, hooks, overrides, cross compilation, and
   package-language dependency caches.
+- Read [Content-addressed derivations](references/content-addressed-derivations.md)
+  before enabling `ca-derivations` or adding a project opt-in. The daemon flag
+  permits explicit floating content-addressed outputs. Existing input-addressed
+  steps gain no early cutoff from the flag. Keep CA off by default until every
+  evaluation and build route the project uses is qualified.
 - Read
   [references/diagnostics-and-activation.md](references/diagnostics-and-activation.md)
   for build failures, fixed-output hashes, closure diagnosis, NixOS activation,
