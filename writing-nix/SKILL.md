@@ -64,8 +64,10 @@ source filtering, path inputs, flake outputs, or missing-source failures.
 - Read [Content-addressed derivations](references/content-addressed-derivations.md)
   before enabling `ca-derivations` or adding a project opt-in. The daemon flag
   permits explicit floating content-addressed outputs. Existing input-addressed
-  steps gain no early cutoff from the flag. Keep CA off by default until every
-  evaluation and build route the project uses is qualified.
+  steps gain no early cutoff from the flag. Prefer content addressing for
+  deterministic stages that can spare downstream rebuilds. Make it the
+  project default for those stages once the affected evaluation, build and
+  output-retrieval routes qualify. Record any remaining route blockers.
 - Read
   [references/diagnostics-and-activation.md](references/diagnostics-and-activation.md)
   for build failures, fixed-output hashes, closure diagnosis, NixOS activation,

@@ -33,6 +33,12 @@ actual route with local and substitution fallback excluded. Nix 2.34 and
 2.35 use different migrations and trace formats. Test mixed-version routes
 directly before relying on them. [Nix 2.35 release notes](https://nix.dev/manual/nix/2.35/release-notes/rl-2.35.html#content-addressed-derivations-changes)
 
+Once those routes pass, enable the qualified stages by default. Prioritize
+generators with expensive consumers. Preserve input-addressed behavior on
+unqualified routes while tracking what still needs proof. Check the full
+suite after changing defaults and compare actual elapsed time as well as
+reused builds. A reduction in build count alone cannot predict CI duration.
+
 ## Host activation and cache reuse
 
 The Nix daemon uses its own configured experimental features. On Nix 2.35.6,
