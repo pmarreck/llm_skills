@@ -96,6 +96,12 @@ Before voluntarily ending a turn, review the open items in priority order:
 2. If an item truly needs the owner's judgment, record the precise question and
    affected dependency; continue independent items. A question on one item is
    not a project-wide stop. Do not request approval already given.
+   Where the owner has chosen email for decisions, send the question once
+   from the verified project mailbox as well as asking in chat. Include the
+   item ID, context, options, recommendation and scope so a reply makes sense
+   in a fresh session. Record delivery evidence or a pending send privately.
+   Check the existing thread before retrying. Keep the owner's address, mail
+   IDs and quoted messages out of public project records.
 3. Stop when no actionable work remains, every remaining item is genuinely
    blocked, the owner explicitly stops/pauses work, or an actual execution or
    resource limit prevents progress. Report the specific blocker or limit and
