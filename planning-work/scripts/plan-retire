@@ -95,13 +95,13 @@ for _, item in ipairs(eligible) do
 		local path_parts = { item.section or "(no section)" }
 		local chain, p = {}, item.parent
 		while p do
-			local t = lines[p.first]:gsub("^[ \t]*[-*+] %[.%]%s*", "")
+			local _, t = lib.entry(lines[p.first])
 			if #t > ANCESTOR_MAX then t = t:sub(1, ANCESTOR_MAX) .. "…" end
 			table.insert(chain, 1, t)
 			p = p.parent
 		end
 		for _, t in ipairs(chain) do path_parts[#path_parts + 1] = t end
-		local head = lines[item.first]:gsub("^[ \t]*[-*+] %[.%]%s*", "")
+		local _, head = lib.entry(lines[item.first])
 		entries[#entries + 1] = "- [x] [" .. table.concat(path_parts, " › ") .. "] " .. head
 		local strip = lines[item.first]:match("^[ \t]*")
 		for n = item.first + 1, item.last do

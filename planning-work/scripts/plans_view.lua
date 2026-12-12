@@ -9,7 +9,8 @@ local M = {}
 local function read_tree(source_lines, path)
 	local roots = {}
 	for _, item in ipairs(plan.items(source_lines, plan.classify(source_lines))) do
-		item.text = source_lines[item.first]:match("^[ \t]*[-*+] %[[ xX]%] +(.+)$")
+		local _, text = plan.entry(source_lines[item.first])
+		item.text = text
 		item.body, item.metadata = meta.split(item.text)
 		item.path = path
 		item.children = {}
@@ -76,7 +77,8 @@ local function expand(items, directory, seen)
 	end
 
 	visit(items, function(item)
-		if item.done then return end
+		-- Merely considering a project cannot import its backlog.
+		if item.kind ~= "open" then return end
 		local links = project_links(item.text)
 		if #links > 0 then
 			for _, link in ipairs(links) do associate(item, link, true) end
@@ -141,8 +143,10 @@ local function write_item(item, indent, options)
 	local timestamp = options.added_at and support.added_at(values.id) .. " " or ""
 	if item.matches then
 		local marker = item.done and (unicode and "✓ " or "- [x] ")
+			or item.kind == "idea" and (unicode and "• " or "- ")
 			or (unicode and "◻ " or "- [ ] ")
-		io.write(indent, timestamp, paint(item.done and "32" or "33", marker), content, "\n")
+		local shade = item.done and "32" or item.kind == "idea" and "36" or "33"
+		io.write(indent, timestamp, paint(shade, marker), content, "\n")
 	else
 		io.write(indent, timestamp, paint("2", unicode and "› " or "> "), content, "\n")
 	end
@@ -228,7 +232,8 @@ function M.execute(options, path)
 		local any = false
 		for _, item in ipairs(items) do
 			local values = item.metadata and item.metadata.values or {}
-			local matches = options.mode == "all" or (options.mode == "done") == item.done
+			local matches = options.mode == "all" or options.mode == item.kind
+			if options.unrated then matches = matches and not meta.rated(values) end
 			if options.missing_ids then
 				matches = matches and not meta.existing_id(item.text, item.metadata)
 			end

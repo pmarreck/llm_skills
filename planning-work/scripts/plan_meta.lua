@@ -1,6 +1,23 @@
--- PLAN checkbox metadata and calendar validation shared by the CLI and retire.
+-- PLAN metadata and calendar validation shared by the CLI and retire.
 local M = {}
 M.standard_keys = {id = true, done = true, context = true, commit = true, blocker = true, tags = true, ETC = true}
+M.dimensions = {"impact", "exposure", "upfront", "carrying"}
+for _, key in ipairs(M.dimensions) do M.standard_keys[key] = true end
+
+local levels = {high = "10", medium = "5", low = "1"}
+function M.rating(key, value)
+	if not value then return nil end
+	value = levels[value:lower()] or value
+	if value == "1" or value == "5" or value == "10" then return value end
+	if (key == "upfront" or key == "carrying") and value:match("^[1-9]$") then return value end
+end
+
+function M.rated(values)
+	for _, key in ipairs(M.dimensions) do
+		if not M.rating(key, values[key]) then return false end
+	end
+	return true
+end
 
 function M.key(key)
 	return key:match("^[%a_][%w_-]*$") ~= nil
@@ -167,7 +184,7 @@ function M.tags(value, normalize)
 	return keys, seen
 end
 
-function M.issues(text, metadata, done)
+function M.issues(text, metadata, done, require_ratings)
 	local issues = {}
 	local function add(issue) issues[#issues + 1] = issue end
 	if not text or not text:match("%S") then add("empty item text") end
@@ -178,6 +195,20 @@ function M.issues(text, metadata, done)
 		end
 	end
 	local values = metadata and metadata.values or {}
+	local present = 0
+	for _, key in ipairs(M.dimensions) do
+		local value = values[key]
+		if value then
+			present = present + 1
+			if value ~= "?" and not M.rating(key, value) then
+				local cost = key == "upfront" or key == "carrying"
+				add(key .. (cost and " must be an integer from 1 to 10" or " must be 1, 5 or 10"))
+			end
+		end
+	end
+	if (present > 0 and present < #M.dimensions) or (require_ratings and not M.rated(values)) then
+		add("supply all four ratings with --ratings IMPACT,EXPOSURE,UPFRONT,CARRYING")
+	end
 	if not values.id then add("missing id")
 	elseif not M.id(values.id) then add("id must be a compact UUIDv7") end
 	if done and not values.done then add("completed item is missing done")

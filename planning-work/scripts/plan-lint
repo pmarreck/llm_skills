@@ -1,6 +1,6 @@
 #!/usr/bin/env luajit
 -- plan-lint: reject a PLAN.md that is not headings, a short preamble and
--- one-line checkboxes, that is oversize, or that holds more completed items
+-- one-line ideas or checkboxes, that is oversize, or that holds more completed items
 -- than plan-retire would keep. Exit 1 with one "file:line: kind: text" line
 -- per problem; exit 2 on a usage error.
 -- --stats instead prints one JSON line of counts and exits 0: it informs
@@ -35,7 +35,7 @@ while i <= #arg do
 		limits[a] = n
 		i = i + 1
 	elseif a == "-h" or a == "--help" then
-		print("plan-lint: check that PLAN.md holds only headings, a short preamble and one-line checkboxes")
+		print("plan-lint: check headings, a short preamble and one-line ideas or checkboxes")
 		print(USAGE)
 		os.exit(0)
 	elseif a:sub(1, 1) == "-" then usage("unknown option " .. a)
@@ -57,14 +57,16 @@ if stats then
 	-- counts open steps beneath them. "done_retirable" is what plan-retire
 	-- could move. Numbers only, so no JSON escaping is needed.
 	local items = lib.items(lines, kinds)
-	local open, nested = 0, 0
+	local open, nested, ideas, ideas_nested = 0, 0, 0, 0
 	for _, item in ipairs(items) do
-		if not item.done then
+		if item.kind == "idea" then
+			if item.parent then ideas_nested = ideas_nested + 1 else ideas = ideas + 1 end
+		elseif item.kind == "open" then
 			if item.parent then nested = nested + 1 else open = open + 1 end
 		end
 	end
-	io.write(string.format('{"open":%d,"open_nested":%d,"done_retirable":%d,"bytes":%d}\n',
-		open, nested, #lib.retirable(items), #text))
+	io.write(string.format('{"open":%d,"open_nested":%d,"ideas":%d,"ideas_nested":%d,"done_retirable":%d,"bytes":%d}\n',
+		open, nested, ideas, ideas_nested, #lib.retirable(items), #text))
 	os.exit(0)
 end
 

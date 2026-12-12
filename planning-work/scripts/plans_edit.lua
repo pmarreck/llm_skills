@@ -4,10 +4,10 @@ local meta = require("plan_meta")
 local dates = require("plan_dates")
 local support = require("plans_support")
 
-ffi.cdef [[
+ffi.cdef [=[
 int open(const char *path, int flags, ...);
 int flock(int fd, int operation);
-]]
+]=]
 
 local M = {}
 
@@ -49,8 +49,21 @@ local function apply_options(metadata, options)
 	end
 end
 
-local function checked_text(body, metadata, done)
+local function checked_text(body, metadata, kind, options)
 	if body:find("%c") or not body:match("%S") then support.fail("expected one nonempty item line", 2) end
+	if kind == "idea" and plan.entry("- " .. body) ~= "idea" then
+		support.fail("idea text must not start with a checkbox or malformed bracket", 2)
+	end
+	local required = options.commit_work or options.command == "promote"
+	for _, key in ipairs(meta.dimensions) do
+		local value = options[key] or metadata.values[key]
+		if value then
+			meta.put(metadata, key, meta.rating(key, value) or value)
+		elseif kind == "idea" then
+			-- Quick capture must not manufacture an estimate.
+			meta.put(metadata, key, "?")
+		end
+	end
 	for _, key in ipairs(metadata.keys) do
 		local value = metadata.values[key]
 		if value and (value:find(", ", 1, true) or value:find("%c") or value:match("^%s")
@@ -58,7 +71,8 @@ local function checked_text(body, metadata, done)
 			support.fail("invalid value for metadata key " .. key, 2)
 		end
 	end
-	local issues = meta.issues(body, metadata, done)
+	if not metadata.values.id then meta.put(metadata, "id", support.new_id()) end
+	local issues = meta.issues(body, metadata, kind == "done", required)
 	if #issues > 0 then support.fail(table.concat(issues, "\n"), 2) end
 	return meta.format(body, metadata)
 end
@@ -107,8 +121,8 @@ local function add(options, lines, kinds, raw, path, exists)
 	metadata = metadata or meta.empty()
 	if metadata.values.id then support.fail("id is managed by plans", 2) end
 	apply_options(metadata, options)
-	meta.put(metadata, "id", support.new_id())
-	local item = "- [ ] " .. checked_text(body, metadata, false)
+	local kind = options.commit_work and "open" or "idea"
+	local item = (options.commit_work and "- [ ] " or "- ") .. checked_text(body, metadata, kind, options)
 	local line, added = #lines + 1, {item}
 	if options.subheading then
 		if options.subheading:find("%c") or not options.subheading:match("%S") then
@@ -158,19 +172,28 @@ local function change(options, lines, kinds, raw, path)
 		return splice(raw, number, selected.last, replacement), true
 	end
 
-	local prefix, mark, original = lines[number]:match("^([ \t]*[-*+] )%[([ xX])%] +(.+)$")
+	local kind, original, prefix = plan.entry(lines[number])
 	local body, metadata, err = meta.split(original)
 	metadata = metadata or meta.empty()
-	local done = mark:lower() == "x"
-	if options.command == "finish" then
+	if options.command == "promote" or options.command == "demote" then
 		if err then support.fail(err) end
-		if done then support.fail("item is already complete") end
+		if options.command == "promote" then
+			if kind ~= "idea" then support.fail("only an idea can be promoted") end
+			kind = "open"
+		else
+			if kind ~= "open" then support.fail("only an open item can be demoted") end
+			kind = "idea"
+		end
+	elseif options.command == "finish" then
+		if err then support.fail(err) end
+		if kind == "done" then support.fail("item is already complete") end
+		if kind == "idea" then support.fail("promote the idea before finishing it") end
 		meta.put(metadata, "done", support.now())
 		-- Completion clears the block so the status is consistent.
 		metadata.values.blocker = nil
-		done = true
+		kind = "done"
 	else
-		local text, explicit, parse_error = meta.split(options.text)
+		local text, explicit, parse_error = meta.split(options.text or original)
 		if parse_error then support.fail(parse_error, 2) end
 		if err and not explicit then support.fail(err) end
 		body = text
@@ -181,12 +204,15 @@ local function change(options, lines, kinds, raw, path)
 			end
 			if existing_id and not explicit.values.id then meta.put(explicit, "id", existing_id) end
 			if existing_done and not explicit.values.done then meta.put(explicit, "done", existing_done) end
+			for _, key in ipairs(meta.dimensions) do
+				if metadata.values[key] and not explicit.values[key] then meta.put(explicit, key, metadata.values[key]) end
+			end
 			metadata = explicit
 		end
 		apply_options(metadata, options)
 	end
-	if not metadata.values.id then meta.put(metadata, "id", support.new_id()) end
-	local updated = prefix .. (done and "[x] " or "[ ] ") .. checked_text(body, metadata, done)
+	local marker = kind == "done" and "[x] " or kind == "open" and "[ ] " or ""
+	local updated = prefix .. marker .. checked_text(body, metadata, kind, options)
 	return splice(raw, number, number, {updated})
 end
 
@@ -219,7 +245,7 @@ local function add_missing_ids(options, lines, kinds, raw)
 	local now
 	for number, line in ipairs(lines) do
 		local last = offset + #line - 1
-		if kinds[number] == "open" or kinds[number] == "done" then
+		if plan.is_item(kinds[number]) then
 			local body, metadata = meta.split(line)
 			local id = meta.existing_id(line, metadata)
 			if not id then

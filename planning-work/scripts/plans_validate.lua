@@ -63,7 +63,7 @@ end
 
 function M.execute(options, path)
 	local paths = M.paths(path, options.local_only)
-	local failures, ids, urls = 0, {}, {}
+	local failures, ids, urls, unrated = 0, {}, {}, 0
 	for _, child in ipairs(paths) do
 		local function issue(number, message)
 			io.stderr:write(child, ":", number, ": ", message, "\n")
@@ -75,11 +75,12 @@ function M.execute(options, path)
 		else
 			for n, kind in ipairs(plan.classify(lines)) do
 				local line = lines[n]
-				if kind == "open" or kind == "done" then
-					local text = line:match("^[ \t]*[-*+] %[[ xX]%] +(.+)$")
+				if plan.is_item(kind) then
+					local _, text = plan.entry(line)
 					local body, metadata, malformed = meta.split(text)
 					if malformed then issue(n, malformed) end
-					for _, problem in ipairs(meta.issues(body, metadata, kind == "done")) do issue(n, problem) end
+					if not meta.rated(metadata and metadata.values or {}) then unrated = unrated + 1 end
+					for _, problem in ipairs(meta.issues(body, metadata, kind == "done", options.strict)) do issue(n, problem) end
 					local id = metadata and metadata.values.id
 					if meta.id(id) then
 						id = id:lower()
@@ -100,12 +101,15 @@ function M.execute(options, path)
 						end
 					end
 				elseif kind ~= "heading" and kind ~= "preamble" and kind ~= "blank" then
-					issue(n, "unexpected " .. kind .. " in a one-line checkbox plan")
+					issue(n, "unexpected " .. kind .. " in a one-line plan")
 				end
 			end
 		end
 	end
 	if failures > 0 then support.fail(failures .. " validation issue(s) in " .. #paths .. " plan(s)") end
+	if unrated > 0 then
+		io.stderr:write("plans: ", unrated, " unrated item(s). Use plans --all --unrated or validate --strict for details.\n")
+	end
 	print("Validated " .. #paths .. (#paths == 1 and " plan" or " plans"))
 end
 

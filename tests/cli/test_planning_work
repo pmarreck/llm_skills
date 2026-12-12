@@ -86,7 +86,7 @@ fenced
 EOF
 expected_classes=$(printf '%s\n' \
 	heading preamble blank heading open done done open \
-	continuation bullet bullet bullet prose quote fence fence fence bullet)
+	continuation idea idea bullet prose quote fence fence fence bullet)
 actual_classes=$("$scripts/plan-lint" --classify "$sandbox/classify.md" 2>&1 | cut -f1)
 assert_equal "plan-lint classifies every line kind" "$expected_classes" "$actual_classes"
 
@@ -107,8 +107,8 @@ assert_equal "clean plan lint is silent on stdout" "" "$(cat "$sandbox/out")"
 "$scripts/plan-lint" "$sandbox/classify.md" > "$sandbox/out" 2> "$sandbox/err"
 rc=$?
 [ "$rc" -ne 0 ] || fail "dirty plan must lint non-zero"
-# One diagnostic per violating line: continuation, 4 bullets, prose, quote, 3 fence.
-assert_equal "dirty plan reports each violation" "10" "$(wc -l < "$sandbox/out" | tr -d ' ')"
+# Numbered lists and malformed checkboxes remain invalid. Plain ideas are valid.
+assert_equal "dirty plan reports each violation" "8" "$(wc -l < "$sandbox/out" | tr -d ' ')"
 grep -q "classify.md:9: continuation" "$sandbox/out" || fail "lint names file:line:kind"
 
 printf '# PLAN\n\n## A\n' > "$sandbox/done.md"
@@ -125,10 +125,12 @@ grep -q "bytes" "$sandbox/out" || fail "oversize diagnostic mentions bytes"
 # --stats reports counts for reminders and never judges: open items are not
 # limited. "open" counts top-level open items; nested steps are "open_nested".
 printf '# PLAN\n\n## A\n- [ ] o1\n\t- [ ] o1 step\n- [ ] o2\n- [ ] o3\n- [x] d1\n- [x] d2\n' > "$sandbox/open.md"
+printf -- '- idea\n\t- nested idea\n- [x] keep parent\n\t- later\n' >> "$sandbox/open.md"
 stats=$("$scripts/plan-lint" --stats "$sandbox/open.md")
 assert_equal "--stats exits 0 even for a plan lint would reject" "0" "$?"
 assert_equal "--stats reports counts as one JSON line" \
-	"{\"open\":3,\"open_nested\":1,\"done_retirable\":2,\"bytes\":$(wc -c < "$sandbox/open.md" | tr -d ' ')}" "$stats"
+	"{\"open\":3,\"open_nested\":1,\"ideas\":1,\"ideas_nested\":2,\"done_retirable\":2,\"bytes\":$(wc -c < "$sandbox/open.md" | tr -d ' ')}" "$stats"
+"$scripts/plan-lint" "$sandbox/open.md" || fail "ideas must lint"
 { printf '# PLAN\n\n## A\n'; for i in $(seq 1 500); do printf -- '- [ ] o%s\n' "$i"; done; } > "$sandbox/many.md"
 "$scripts/plan-lint" "$sandbox/many.md" > /dev/null 2>&1 || fail "many open items are not a lint failure"
 assert_equal "--stats counts many open items" "500" \
@@ -414,6 +416,7 @@ cat > "$workspace/alpha/PLAN.md" <<'EOF'
 # PLAN
 ## Alpha active
 - [ ] Alpha café
+- Explore options
 - [ ] Track backend
 - [x] Alpha complete
 EOF
@@ -454,6 +457,10 @@ assert_equal "plans opens nearest plan and prints plain ordered breakouts when p
 EOF
 )" "$listed"
 assert_equal "--open matches the default" "$listed" "$("$viewer" "$workspace/PLAN.md" --open)"
+printf '# PLAN\n- Consider beta\n' > "$workspace/ideas.md"
+assert_equal "an idea cannot import a project's queue" "0" "$("$viewer" "$workspace/ideas.md" --count)"
+assert_equal "count ideas in breakouts without counting the open ancestor" "1" "$("$viewer" "$workspace/PLAN.md" --ideas --count)"
+"$viewer" "$workspace/PLAN.md" --all | grep -qF -- '- Explore options' || fail "all includes ideas"
 completed=$("$viewer" --done "$workspace/PLAN.md")
 assert_equal "--done keeps parent context and selects completed rows" "$(cat <<'EOF'
 ## Active

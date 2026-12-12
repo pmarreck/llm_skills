@@ -1,11 +1,7 @@
 -- Shared line classifier, item tree and safe file writes for the
--- planning-work scripts. A PLAN.md is a closed set of line kinds; everything
--- a checkbox plan may not contain (prose, wrapped continuations, plain
--- bullets, quotes, fences) is a distinct kind so lint, unwrap and retire agree
--- on one grammar, and one item tree decides what retire may move and what
--- lint counts.
+-- planning-work scripts. Lint, unwrap and retire agree on one grammar.
 local ffi = require("ffi")
-ffi.cdef [[
+ffi.cdef [=[
 int mkstemp(char *template);
 long write(int fd, const void *buf, unsigned long count);
 int fsync(int fd);
@@ -16,7 +12,7 @@ void free(void *ptr);
 char *strerror(int errnum);
 int chmod(const char *path, unsigned int mode);
 unsigned int umask(unsigned int mask);
-]]
+]=]
 
 local M = {}
 
@@ -147,16 +143,28 @@ function M.indent_width(line)
 	return w
 end
 
-local function list_kind(line)
-	local _, box, rest = line:match("^([ \t]*)[-*+] %[([ xX])%](.*)$")
-	if box and rest:match("^ +%S") then return box == " " and "open" or "done" end
-	if line:match("^[ \t]*[-*+] ") or line:match("^[ \t]*[-*+]$") then return "bullet" end
+function M.is_item(kind)
+	return kind == "open" or kind == "done" or kind == "idea"
+end
+
+-- A malformed checkbox must never quietly disappear from the open list.
+-- Permit a Markdown link at the start of an idea.
+function M.entry(line)
+	local prefix, text = line:match("^([ \t]*[-*+] +)(%S.*)$")
+	if prefix then
+		local box, body = text:match("^%[([ xX])%] +(%S.*)$")
+		if box then return box == " " and "open" or "done", body, prefix end
+		if text:sub(1, 1) ~= "[" or text:match("^%b[]%b()") then
+			return "idea", text, prefix
+		end
+	end
+	if line:match("^[ \t]*[-*+]%s") or line:match("^[ \t]*[-*+]$") then return "bullet" end
 	if line:match("^[ \t]*%d+[.)] ") then return "bullet" end
 	return nil
 end
 
 -- Classifies every line of a plan. Returns an array of kinds:
--- heading, preamble, blank, open, done, continuation, bullet, prose, quote, fence.
+-- heading, preamble, blank, idea, open, done, continuation, bullet, prose, quote, fence.
 function M.classify(lines)
 	local kinds = {}
 	local in_fence, seen_section, prev_listy = false, false, false
@@ -172,7 +180,7 @@ function M.classify(lines)
 			kind = "heading"
 			if line:match("^##") then seen_section = true end
 		else
-			kind = list_kind(line)
+			kind = M.entry(line)
 			if not kind then
 				-- Wrapped item text may begin with ">" (e.g. ">2% of blocks"), so an
 				-- indented line after list content is a continuation, not a quote.
@@ -189,7 +197,7 @@ function M.classify(lines)
 		end
 		kinds[i] = kind
 		if kind ~= "blank" then
-			prev_listy = (kind == "open" or kind == "done" or kind == "bullet" or kind == "continuation")
+			prev_listy = M.is_item(kind) or kind == "bullet" or kind == "continuation"
 		else
 			prev_listy = false
 		end
@@ -197,7 +205,7 @@ function M.classify(lines)
 	return kinds
 end
 
--- Checkbox items as a tree. Each item spans its line plus every following
+-- Items as a tree. Each item spans its line plus every following
 -- line indented deeper than it, including blank lines that sit between such
 -- lines, so a subtree is never split at a blank separator.
 function M.items(lines, kinds)
@@ -207,10 +215,10 @@ function M.items(lines, kinds)
 		if k == "heading" then
 			section = line:gsub("^#+%s*", "")
 			stack = {}
-		elseif k == "open" or k == "done" then
+		elseif M.is_item(k) then
 			local w = M.indent_width(line)
 			while #stack > 0 and stack[#stack].indent >= w do table.remove(stack) end
-			local item = { first = n, last = n, indent = w, done = (k == "done"), section = section,
+			local item = { first = n, last = n, indent = w, kind = k, done = (k == "done"), section = section,
 				parent = stack[#stack], open_below = false }
 			items[#items + 1] = item
 			stack[#stack + 1] = item
@@ -234,6 +242,7 @@ function M.items(lines, kinds)
 			end
 		end
 		item.last = last
+		-- An idea must survive retirement of its completed ancestors too.
 		if not item.done then
 			local p = item.parent
 			while p do p.open_below = true; p = p.parent end

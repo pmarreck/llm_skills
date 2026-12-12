@@ -86,12 +86,54 @@ for _, entry in ipairs({legacy, modern}) do
 	assert(not uncolored:find(escape .. "[36m", 1, true))
 end
 LUA
-"$plans" add 'First partial task' --sub 'Active work' --tags '#red #one'
-"$plans" new 'Task with all tags' --existing-sub 'Active' --tags '#red #green #extra' \
+ideas="$sandbox/ideas.md"
+"$plans" add 'Investigate startup latency' --file "$ideas"
+[[ $("$plans" --count "$ideas") == 0 ]] || fail 'adding an idea must not commit work'
+includes "$("$plans" --ideas "$ideas")" '- Investigate startup latency (impact: ?, exposure: ?, upfront: ?, carrying: ?, id: '
+[[ $("$plans" --all --unrated --count "$ideas") == 1 ]] || fail 'show quick captures in unrated work'
+fails "$plans" add --open 'Unrated commitment' --file "$ideas"
+fails "$plans" add '[ ] Hidden commitment' --file "$ideas"
+fails "$plans" propose --open 'Conflicting request' --ratings 1,1,1,1 --file "$ideas"
+fails "$plans" promote --filter latency "$ideas"
+includes "$(cat "$sandbox/out")" 'ratings'
+fails "$plans" finish --filter latency "$ideas"
+fails "$plans" validate --strict "$ideas"
+"$plans" promote --filter latency --impact high --exposure medium --upfront 3 --carrying 1 "$ideas"
+includes "$("$plans" "$ideas")" '- [ ] Investigate startup latency (impact: 10, exposure: 5, upfront: 3, carrying: 1, id: '
+"$plans" propose 'Review parser' --tags '#review' --meta '(impact: 1, exposure: 10, upfront: 10, carrying: 5)' --file "$ideas"
+[[ $("$plans" --ideas --count "$ideas") == 1 && $("$plans" --all --count "$ideas") == 2 ]] || fail 'ideas counted separately'
+"$plans" validate --strict --no-breakouts "$ideas"
+[[ $("$plans" --all --unrated --count "$ideas") == 0 ]] || fail 'rated items appeared as unrated'
+"$plans" edit --filter parser --ratings 10,1,6,2 --file "$ideas"
+includes "$("$plans" --ideas "$ideas")" 'Review parser (impact: 10, exposure: 1, upfront: 6, carrying: 2, tags: #review, id: '
+before=$(cat "$ideas")
+"$plans" demote --filter latency "$ideas"
+"$plans" promote --filter latency "$ideas"
+[[ $(cat "$ideas") == "$before" ]] || fail 'status round trip changed the item'
+fails "$plans" demote --filter parser "$ideas"
+fails "$plans" promote --filter latency "$ideas"
+fails "$plans" promote --filter parser --impact 2 "$ideas"
+fails "$plans" add 'Invalid' --meta '(impact: 1, exposure: 5, upfront: 0, carrying: 11)' --file "$ideas"
+[[ $(cat "$ideas") == "$before" ]] || fail 'rejected operations changed the plan'
+printf '\t- Nested idea\n' >> "$ideas"
+[[ $("$plans" --ideas --missing-ids --count "$ideas") == 1 ]] || fail 'missing idea ID'
+"$plans" add-missing-ids "$ideas" > "$sandbox/out"
+"$plans" edit --filter 'Nested idea' 'Edited idea' --ratings 1,5,2,4 --file "$ideas"
+includes "$(cat "$ideas")" $'\t- Edited idea ('
+"$plans" validate --strict --no-breakouts "$ideas"
+printf '%s\n' '- [q] Broken checkbox' >> "$ideas"
+fails "$plans" validate --no-breakouts "$ideas"
+includes "$(cat "$sandbox/out")" 'unexpected bullet'
+printf '%s\n' '- Bad (impact: 7, exposure: 2, upfront: 0, carrying: 11, id: 019a2749000070008000000000000001)' > "$sandbox/bad-ratings.md"
+fails "$plans" validate --no-breakouts "$sandbox/bad-ratings.md"
+for key in impact exposure upfront carrying; do includes "$(cat "$sandbox/out")" "$key must be"; done
+
+"$plans" add --open --ratings 5,10,2,1 'First partial task' --sub 'Active work' --tags '#red #one'
+"$plans" new --open --ratings 5,10,2,1 'Task with all tags' --existing-sub 'Active' --tags '#red #green #extra' \
     --meta '{"blocker":"SCS review","ETC":"1.5"}' --context 'docs%20file.md'
-"$plans" insert 'Second partial task' --existing-subheading 'Active work' --tags green
-"$plans" add 'Another ready task' --subheading Later --meta '(driver: project-agent)'
-"$plans" add 'Unrelated active task' --existing-sub Active
+"$plans" insert --open --ratings 5,10,2,1 'Second partial task' --existing-subheading 'Active work' --tags green
+"$plans" add --open --ratings 5,10,2,1 'Another ready task' --subheading Later --meta '(driver: project-agent)'
+"$plans" add --open --ratings 5,10,2,1 'Unrelated active task' --existing-sub Active
 ranked=$("$plans" filter-tags red green --no-breakouts)
 [[ $(printf '%s\n' "$ranked" | sed -n '1s/.*Task with all tags.*/yes/p') == yes ]] || fail "all tags should rank first"
 [[ $(printf '%s\n' "$ranked" | sed -n '2s/.*First partial.*/yes/p') == yes ]] || fail "equal scores should keep plan order"
