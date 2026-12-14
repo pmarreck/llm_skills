@@ -5,9 +5,11 @@ description: Use the plans CLI to record and rate ideas, decide which work merit
 
 # Planning work
 
-Keep valid ideas and near-term commitments in the same PLAN.md. Run
-`plans` for work to execute and `plans --ideas` for possibilities to consider.
-Keep enough context to make a later decision without repeating the investigation.
+Keep planned work and near-term commitments in the same PLAN.md. A plain
+bullet (an idea in the `plans` CLI) is planned but not prioritized. A checkbox
+marks work prioritized for now or the immediate future. Run `plans` for work
+to execute and `plans --ideas` for planned work to consider. Keep enough
+context to make a later decision without repeating the investigation.
 
 Use `plans` as the default interface for `PLAN.md`. Use
 `plans add`, `plans promote`, `plans demote`, `plans edit`, `plans finish`, and
@@ -31,9 +33,11 @@ a competing one; the table names the default only.
 
 ## Decide what to work on
 
-- Record a new observation as a plain bullet by default. Say what would
-  justify revisiting it, such as a second incident, a measured slowdown or a
-  cheaper way to verify the behavior. Ideas can stay on file indefinitely.
+- Record a new observation or planned task as a plain bullet by default. A
+  bullet is valid planned work, not a discarded or lesser item; it has not
+  been prioritized yet. Say what would justify promoting it, such as a second
+  incident, a measured slowdown or a cheaper way to verify the behavior.
+  Bullets can stay on file indefinitely.
 - Give a checkbox to requested work, necessary implementation steps and
   well-supported near-term priorities within the agreed scope. Exercise
   judgment yourself. Ask only when the owner's judgment is critical, such
@@ -47,6 +51,10 @@ a competing one; the table names the default only.
   reason and ID. Never quietly demote a direct request, hide blocked work,
   clear a reminder by reclassifying items or promote ideas to stay busy.
   Changing a parent leaves each child's commitment intact.
+- Every agent is responsible for the whole plan, including old or forgotten
+  items and those recorded by earlier sessions. Never dismiss an item as
+  another session's queue. Report it as done (with its commit), still open,
+  or demoted (with the reason).
 
 ## Rate every item
 
