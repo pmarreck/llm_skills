@@ -179,6 +179,14 @@ prepared artifacts; compiling inside a devShell alone does not satisfy this
 build contract. Targeted compiler diagnostics are experiments, not an alternate
 supported build backend or release qualification. Use `writing-nix` for Nix code.
 
+When designing or migrating the build graph, make deterministic intermediate
+stages content-addressed by default where unchanged output can spare downstream
+work. For example, a compiler edit that leaves generated source identical should
+let consumers reuse their builds. Follow the
+[early cutoff checks](../writing-nix/references/content-addressed-derivations.md#verify-early-cutoff)
+on each affected build route before making the change mandatory. Keep the
+existing route available where support remains unverified.
+
 Expose compiled test prerequisites as Nix outputs too. `./test` prepares them
 once through Nix, then runs the complete suite with disposable state; it must
 not rebuild through a direct backend. Nix checks may run tests inside derivations

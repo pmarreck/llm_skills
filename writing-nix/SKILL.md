@@ -18,6 +18,22 @@ for thin wrappers, target selection, publication and migration away from optiona
 Nix/direct backends. Keep native runtime testing and credentialed release steps
 explicitly separate from artifact construction.
 
+## Design for downstream reuse
+
+Default to content addressing for deterministic stages that often produce
+identical output after an input changes. Apply this when designing new builds
+and revising existing ones. Start where a generator feeds expensive consumers.
+Give each consumer the generated tree and its other real inputs. Keep a direct
+compiler dependency when the consumer actually uses the compiler.
+
+Follow [Content-addressed derivations](references/content-addressed-derivations.md)
+to prove output parity, reuse and correct invalidation. Enable each proven
+stage by default once its evaluation, build and retrieval routes qualify.
+Until then, keep it opt-in and record the specific missing proof. Enabling
+`ca-derivations` on the daemon alone leaves existing derivations unchanged.
+
+## Check the flake inputs
+
 Before `nix build`, `nix develop`, or `nix flake check` after adding, renaming,
 or generating a referenced file:
 
@@ -61,13 +77,6 @@ source filtering, path inputs, flake outputs, or missing-source failures.
   [references/derivations-and-packaging.md](references/derivations-and-packaging.md)
   for dependency roles, phases, hooks, overrides, cross compilation, and
   package-language dependency caches.
-- Read [Content-addressed derivations](references/content-addressed-derivations.md)
-  before enabling `ca-derivations` or adding a project opt-in. The daemon flag
-  permits explicit floating content-addressed outputs. Existing input-addressed
-  steps gain no early cutoff from the flag. Prefer content addressing for
-  deterministic stages that can spare downstream rebuilds. Make it the
-  project default for those stages once the affected evaluation, build and
-  output-retrieval routes qualify. Record any remaining route blockers.
 - Read
   [references/diagnostics-and-activation.md](references/diagnostics-and-activation.md)
   for build failures, fixed-output hashes, closure diagnosis, NixOS activation,

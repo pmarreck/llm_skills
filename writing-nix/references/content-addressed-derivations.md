@@ -17,14 +17,31 @@ to realize it. Avoid `contentAddressedByDefault` for a scoped pilot because it
 can change the addressing and build inputs of a much larger dependency graph.
 [Nix derivation attributes](https://nix.dev/manual/nix/2.35/language/advanced-attributes.html#adv-attr-__contentAddressed)
 
-Early cutoff is useful when a step's inputs change and the step often produces
-the same output, such as a code generator that emits identical source after a
-compiler update. The generator still runs for the changed inputs. Consumers
-that depend on its unchanged output can be reused. Consumers with other
-changed inputs, such as checks that use the changed compiler directly, still
-run. Prove the distinction by changing the upstream input and checking both
-unchanged-output reuse and a changed-output rebuild. Report any measured
-savings separately from an ordinary warm-cache hit.
+## Verify early cutoff
+
+Choose a small representative producer and its consumers. Predict which
+outputs and consumers should change before each run. Keep the store and
+baseline outputs available across the following checks.
+
+1. **Establish parity.** Build the same revision with input addressing and
+   content addressing. Match outputs by logical target and output name.
+   Check for missing, extra or duplicate keys and compare NAR hashes for
+   outputs expected to be identical. Investigate any mismatch.
+2. **Change an input while preserving output.** For example, edit a generator
+   rule unused by the fixture. Verify the generator actually ran, its output
+   path stayed the same and consumers with unchanged inputs were reused.
+   Running the same build twice only demonstrates a warm cache hit.
+3. **Change the output.** Edit a rule used by one fixture. Verify the new
+   bytes and check which consumers rebuilt. Include an unaffected sibling
+   when available. Account for other changed dependencies, such as a check
+   invoking the modified compiler directly.
+
+Use completed builds to check consumer identities as well as counts. A dry
+run can list work that is later reused. Record elapsed time separately and
+flag overlapping workloads. Keep the smallest useful regression checks.
+A large qualification experiment need not run on every push.
+
+## Qualify the routes
 
 Keep the feature opt-in until the rollout receipt covers all evaluation,
 build and output-retrieval routes the project uses, including enabled remote
