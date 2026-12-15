@@ -142,7 +142,7 @@ Read only what the task needs.
 |---|---|
 | Syntax: module fields, folding, blocks and branches, literals, memory access, data segments, names | [text-format.md](references/text-format.md) |
 | GC structs and arrays, casts, i31ref, function references, tail calls, exceptions | [gc-and-references.md](references/gc-and-references.md) |
-| v128 lanes, shuffles, reductions, accumulators, relaxed SIMD, SWAR | [simd.md](references/simd.md) |
+| v128 lanes, shuffles, branchless Boolean reductions, block searches, accumulators, relaxed SIMD, SWAR | [simd.md](references/simd.md) |
 | Integer semantics, 128-bit math, rationals, fixed point, rounding modes, floats, transcendentals, integer-only math | [numerics.md](references/numerics.md) |
 | UTF-8 validation, UTF-16, ASCII fast paths, scanning, hex and base64, number formatting | [text-and-binary.md](references/text-and-binary.md) |
 | Memory layout, arenas, allocators, linked lists, trees, hash tables, sorting | [memory-and-data-structures.md](references/memory-and-data-structures.md) |

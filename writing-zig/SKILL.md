@@ -201,6 +201,42 @@ algorithm changes, SIMD, LLVM-level tuning, or cache changes. Use
 `./big_o`, memory growth, history and acceptance rules. Measure before and
 after; include correctness and cross-platform dispatch checks for SIMD.
 
+For a hot Boolean byte scan, try a [branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans)
+before choosing a fixed `@Vector` width. For example, this ASCII predicate
+lets the optimizer group independent loads and OR operations.
+
+```zig
+fn asciiOnly(bytes: []const u8) bool {
+    var bits: u8 = 0;
+    for (bytes) |byte| bits |= byte;
+    return (bits & 0x80) == 0;
+}
+```
+
+Check the shipping backend's optimized loop and tail. If callers need
+the first invalid index, test blocks in order and search the first
+failing block. Keep the early-exit version for comparison.
+
+If the Boolean scan stays scalar and matters in profiles, compare an
+explicit vector accumulator. Reduce across lanes once outside the loop.
+The slice bound proves each load fits, including at an unaligned start.
+
+```zig
+fn asciiBlocks(bytes: []const u8) bool {
+    var rest = bytes;
+    var lanes: @Vector(16, u8) = @splat(0);
+    while (rest.len >= 16) : (rest = rest[16..]) {
+        const block: @Vector(16, u8) = rest[0..16].*;
+        lanes |= block;
+    }
+    return (@reduce(.Or, lanes) & 0x80) == 0 and asciiOnly(rest);
+}
+```
+
+For example, a Zig 0.17.1 ReleaseFast probe of `asciiOnly` produced
+scalar code on x86-64 with LLVM and on wasm32 with SIMD enabled.
+Check again with the pinned compiler and target before choosing a version.
+
 For risky parsers and decoders, add bounded fuzzing and differential tests
 where useful, but put fixed regressions and acceptance-critical checks in
 `./test`. Verify that malformed inputs return structured errors rather than

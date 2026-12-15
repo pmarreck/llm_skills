@@ -118,9 +118,16 @@ tail (< 16 bytes)       scalar, or load*_zero / an overlapping final load
   beyond the buffer and traps at the end of memory. For the tail, use a scalar
   loop, or when the input is at least 16 bytes long, one final overlapping
   load at `end - 16` whose already-counted lanes you mask off.
-- Test several blocks at once: OR four loads and run one `any_true` for "is
-  this 64-byte group plain ASCII". When the test can fail (validation,
-  search), keep the 16-byte level after it: a failed 64-byte test then skips
+- For an ASCII-only Boolean result, start a zero vector and accumulate
+  complete loads with `v128.or`. Once after the loop, test the accumulated
+  high bits with `(v128.any_true (v128.and (local.get $bits) (i8x16.splat (i32.const 128))))`.
+  Nonzero means some byte was outside ASCII. Raw `v128.any_true` also fires
+  on the letter A. Check the remaining bytes separately. Compare this
+  [full scan](../../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans)
+  with early exit when failures are common.
+- When looking for the first non-ASCII byte at a UTF-8 character boundary,
+  OR four loads and test their high bits to skip 64 ASCII bytes. Keep the
+  16-byte level after it. A failed 64-byte test then skips
   the clean 16-byte blocks before the hit instead of stepping bytewise through
   up to 63 bytes. Dropping that level made a UTF-8 validator 2.3 times slower
   on English-like text (one accented letter per 100 bytes).

@@ -1,6 +1,6 @@
 ---
 name: performance-profiling
-description: Measure work and investigate performance regressions. Use for benchmarks, timing, CPU time, Linux perf retired instructions, wall-clock (wallclock or wall time) timeouts, CI resource budgets, test speed, algorithmic complexity and growth ratios (big_o), bm/cg/mg, SIMD/vectorization, memory growth, allocations, leaks and measurement history.
+description: Measure work and investigate performance regressions. Use for benchmarks, timing, CPU time, Linux perf retired instructions, wall-clock (wallclock or wall time) timeouts, CI resource budgets, test speed, algorithmic complexity and growth ratios (big_o), bm/cg/mg, SIMD, auto-vectorization, branchless reductions, memory growth, allocations, leaks and measurement history.
 ---
 
 # Performance profiling
@@ -45,6 +45,10 @@ Record the outcome briefly: already vectorized, measured candidate retained or
 rejected, or deferred with a bottleneck/priority reason. This is a consideration
 requirement, not an instruction to add intrinsics to every loop. Follow the
 SIMD reference for correctness, platform dispatch and before/after evidence.
+
+For hot scans, compare early exit with a [branchless reduction](references/simd-and-vectorization.md#branchless-reductions-for-scans)
+when the result permits it. Check generated code before adding explicit
+vectors. Include both common inputs and cases where early exit saves work.
 
 ## Existing tool and command boundary
 

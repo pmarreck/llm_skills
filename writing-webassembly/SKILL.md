@@ -77,6 +77,16 @@ shows the panic and the fix side by side.
   receive, and gate CI on the real host. See
   [WAT and testing](references/wat-and-testing.md).
 
+## Compiled byte scans
+
+For Rust, C or Zig targeting Wasm, compare a short-circuiting loop with a
+[branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans).
+Enabling SIMD permits vector instructions. Inspect the final module with
+`wasm2wat` for packed loads and combines in the actual loop. Several
+`i32.load8_u` operations can simply be scalar unrolling. Check the engine's
+generated code and measure the full call on the intended runtime. Select
+a compatible module before instantiation if SIMD support is optional.
+
 ## WAT essentials
 
 For hand-writing WAT beyond these essentials (GC, SIMD, exact numerics,

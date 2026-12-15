@@ -117,6 +117,23 @@ an enforced `./big_o` case. Use the shared `performance-profiling` skill; the
 Rust `big_o` crate can infer from measurements and check model bounds, but it
 does not discover or require declarations by itself.
 
+For a hot ASCII predicate on a byte slice, baseline [`bytes.is_ascii()`](https://doc.rust-lang.org/std/primitive.slice.html#method.is_ascii).
+Compare the short-circuiting iterator with a safe [branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans)
+on the same inputs and target features.
+
+```rust
+pub fn ascii_only(bytes: &[u8]) -> bool {
+    let bits = bytes.iter().copied().fold(0u8, |seen, byte| seen | byte);
+    bits & 0x80 == 0
+}
+```
+
+This answers a Boolean question. Keep `str::from_utf8` for general UTF-8
+validation and its error offsets. A byte slice can start at any byte.
+Avoid [transmuting references](https://doc.rust-lang.org/std/mem/fn.transmute.html)
+to more strictly aligned words. If explicit chunks win, use safe loads
+such as `u32::from_ne_bytes` on complete four-byte arrays and handle the tail.
+
 Use `cargo fmt --check`, Clippy where configured, and focused Rust tests through
 the project test path. Keep tests isolated and fast. A compile success is not
 behavioral verification. Use property, differential, and exhaustive finite
