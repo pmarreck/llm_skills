@@ -13,9 +13,10 @@ not a second supported build backend. See `cross-platform-project-build-arch`.
 ## Zig and C
 
 Create a dedicated optimized benchmark executable from the project's build graph.
-Use `std.time.Timer` for monotonic wall intervals and a checked process/thread CPU
-clock adaptor for the target OS. Propagate clock errors; returning zero hides a
-broken measurement. Consume results with `std.mem.doNotOptimizeAway` plus an
+Reserve monotonic elapsed timers for the hang watchdog. Measure CPU work
+with a checked process/thread CPU clock for the target OS. Propagate clock
+errors. Returning zero hides a broken measurement. Consume results with
+`std.mem.doNotOptimizeAway` plus an
 independent correctness check. Choose enough batched work for clock resolution.
 
 Prepare fixtures/warm up before measurement. Pass explicit sizes/iterations/seed;
@@ -38,8 +39,9 @@ statistical comparison and NDJSON writes; no per-library clone of that logic.
 ## LuaJIT
 
 Provide LuaJIT, cjson and luv through the project flake. Warm up the actual JIT
-paths in-process. `uv.hrtime()` is monotonic; `os.clock()` provides process CPU
-time with platform-dependent resolution, so batch adequate work. Keep conversions
+paths in-process. Reserve `uv.hrtime()` for the hang watchdog. Verify that
+`os.clock()` measures process CPU time on the target and batch enough work
+for its resolution. Keep conversions
 of high-resolution counters within exact numeric range.
 
 Use recording allocation wrappers around malloc/free for selected FFI buffers,

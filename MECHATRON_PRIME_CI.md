@@ -6,7 +6,10 @@ the shared queue; no GitHub Actions or Garnix configuration is needed.
 
 ## Job execution limits and capacity
 
-Owner policy, 2026-10-23: build/CI jobs time out after 30 minutes of execution.
+Build/CI jobs time out after 30 minutes of execution. This wall-clock
+backstop bounds hung or effectively hung work. Expiry means incomplete
+execution. Base resource comparisons on scoped CPU time or retired
+instructions within comparable hardware groups. The pilot is observe-only.
 Exceeding that limit requires explicit permission from the mechatron-prime
 agent, with the project/job, requested bound and reason recorded. Do not remove
 or increase the timeout, or split/retry jobs to evade it. Report queue waiting

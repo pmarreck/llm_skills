@@ -13,7 +13,11 @@ every `pmarreck/*` repo — no GitHub Actions, no Garnix config.
 
 ## Execution budget and worker capacity
 
-Owner policy, 2026-10-23: build/CI jobs have a **30-minute execution timeout**.
+The **30-minute execution timeout** is the final wall-clock backstop for
+hung or effectively hung jobs. Report an expired job as incomplete. For
+work budgets and performance comparisons use scoped CPU time or retired
+instructions grouped by executor architecture and CPU model. See
+[counter selection](../performance-profiling/references/time-and-complexity.md#choosing-a-counter).
 A longer run requires explicit permission from the **mechatron-prime agent**
 before starting or extending it. Give that agent the project, exact job/commit,
 requested bound and reason; record the approved scope. Do not silently increase
@@ -33,7 +37,7 @@ and proof through the actual CI worker, remote builders and any required
 cache before switching the affected targets. Keep unverified routes opt-in.
 Preserve the full check matrix. Measure source-changing runs before counting
 on savings within a job budget. The CPU time and instruction-count pilot is
-observe-only. Continue applying the elapsed-time policy above.
+observe-only. Preserve the hang backstop while qualifying counters.
 
 Read the canonical human guide before acting:
 

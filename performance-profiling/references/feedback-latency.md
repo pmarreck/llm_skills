@@ -1,17 +1,18 @@
 # Test execution and feedback latency
 
-Owner-approved policy, October 20, 2026. Validate is the first pilot; shared
-instrumentation and hooks are not yet claimed deployed. Measure before expanding
+The December 15, 2026 work measurement rule supersedes elapsed-time budgets
+in the October pilot. Validate is the first pilot. Measure before expanding
 this to other projects. Extend the existing performance_profiling engine rather
 than creating a separate general history or benchmark system.
 
 ## Budget and attribution
 
-The complete test execution targets one second and has a five-second budget on
-declared development hardware with dependencies available. Build/compilation is
-excluded from that execution budget and measured separately. Also record total
-invocation-to-result time so an expensive build remains visible. Document justified
-project/hardware exceptions; agents cannot silently widen budgets.
+Use the [work counter policy](time-and-complexity.md#choosing-a-counter)
+for test execution. The earlier one-second target and five-second elapsed
+budget are historical context only. Calibrate CPU time or retired instructions
+on representative complete runs before enforcing a replacement. A parallel
+suite can consume several CPU seconds per elapsed second. Keep compilation
+separate from test execution and preserve required checks during migration.
 
 Fixture reads and preparation, test process startup and runner overhead count as
 execution. Do not hide them in compilation. Separate dependency acquisition,
@@ -24,7 +25,8 @@ A cached Nix check is evidence of earlier correctness, not freshly executed test
 Reusing compiled artifacts is useful; fresh test-runtime claims require executing
 the tests. Keep cold setup, clean builds and warm/incremental runs distinct.
 
-Use monotonic durations and UTC chronology. Record the revision/tree, test
+Keep UTC event timestamps for tracing queue and delivery delays. Exclude
+elapsed durations from the performance verdict. Record the revision/tree, test
 inventory, executed/skipped counts, build profile, cache state, concurrency and
 relevant host load. Do not time correctness suites only in a faster profile that
 disables required safety checks. Preserve end-to-end instrumentation overhead.
@@ -33,9 +35,10 @@ summed worker time is a different resource metric. Never count overlap twice.
 
 ## Consequences without reducing correctness
 
-Report correctness and latency independently. An over-budget suite should finish
-its checks and produce an actionable timing failure/warning; five seconds is not
-a kill deadline. Keep separate, bounded hang timeouts and descendant cleanup.
+Report correctness and work consumed independently. Let a benchmark finish
+its checks and report any budget violation within the runner's safety limits.
+Use a generous monotonic wall timeout only for hung or effectively hung jobs.
+On expiry, clean up descendants and report an incomplete run.
 Incomplete or skipped required checks cannot count as complete success.
 
 Before adopting a blocking CI gate, measure its real baseline and validate the
@@ -75,7 +78,7 @@ or direct-I/O substitution merely to manufacture a cold-cache result.
 
 ## Agent-visible feedback
 
-Produce a concise status with correctness, latency, budget, comparable baseline
+Produce a concise status with correctness, measured work, budget, comparable baseline
 delta and largest measured costs. Detailed first/new/worsening violations and
 bounded repeated reminders should drive investigation. Inject time and previous
 notification state into a pure debounce decision; suppressing repeat messages

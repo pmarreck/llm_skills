@@ -71,8 +71,10 @@ artifacts; isolate build caches when their mutation is itself under test.
 
 Do not reenter a shared build queue merely to recheck an already-built executable.
 Preserve admission limits; reuse the admitted job or artifacts instead of bypassing
-caps. Follow [performance-profiling](../performance-profiling/SKILL.md) for queue,
-compile and execution timing. Slow end-to-end feedback is visible even when
+caps. Use CPU time or retired instructions for work budgets. Reserve elapsed
+time for a generous hang watchdog. Follow
+[performance-profiling](../performance-profiling/SKILL.md) for growth ratios
+and separate queue, compile and execution reporting. Slow feedback is visible even when
 execution alone meets budget; quiet mode must not swallow long queue waits.
 
 ## Linux preventive gate

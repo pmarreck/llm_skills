@@ -1,6 +1,6 @@
 ---
 name: performance-profiling
-description: Measure and optimize hot paths, including SIMD/vectorization opportunities; design or investigate runtime benchmarks, complexity gates, allocation/memory growth and leak controls, test-suite feedback latency and measurement history. Use for speeding up code, bm/cg/mg integration, slow testing and performance regressions; not for unrelated correctness tests or ordinary build work.
+description: Measure work and investigate performance regressions. Use for benchmarks, timing, CPU time, Linux perf retired instructions, wall-clock (wallclock or wall time) timeouts, CI resource budgets, test speed, algorithmic complexity and growth ratios (big_o), bm/cg/mg, SIMD/vectorization, memory growth, allocations, leaks and measurement history.
 ---
 
 # Performance profiling
@@ -8,6 +8,20 @@ description: Measure and optimize hot paths, including SIMD/vectorization opport
 Use one shared measurement/evaluation engine with language adapters. The
 approved contract separates fixed-workload timing, input-growth evidence and
 memory cleanup. An unexpectedly faster or smaller result deserves review too.
+
+## Which measure decides the result?
+
+- **Work budgets and speed regressions** use scoped CPU time or retired
+  instructions. Compare like hardware, execution scope and verified work.
+- **Algorithmic growth** uses verified operation counts where possible.
+  Otherwise compare CPU time or instructions at adjacent sizes. A speed
+  regression at every size can leave all the ratios unchanged.
+- **Wall-clock time is only a final hang backstop.** Allow for slow healthy
+  runs under load. A timeout leaves the run incomplete. Never use elapsed
+  seconds, their ratios or a wall-time fallback for a performance verdict.
+
+See [choosing a counter](references/time-and-complexity.md#choosing-a-counter)
+before adding or migrating a gate. Missing required evidence is inconclusive.
 
 Read the references relevant to the task:
 
@@ -50,9 +64,9 @@ to invent a second engine or claim a gate passed.
 | `./test` | All correctness suites and required bounded gates |
 
 Root commands are Bash entry points delegating to the same engine and adapters.
-Measure the quick-gate budget; under one second is a target, not a reason to
-discard evidence. Long benchmark/fuzz campaigns can stay separate, while
-acceptance-critical checks and discovered regressions remain in `./test`.
+Keep quick gates inexpensive and verify their CPU cost. Long benchmark/fuzz
+campaigns can stay separate. Keep acceptance-critical checks and discovered
+regressions in `./test`.
 
 ## Single-core and multicore cases
 
@@ -89,7 +103,7 @@ behavior depends on the core count.
 ## Non-negotiable comparison boundaries
 
 Measure verified work in an optimized build. Prepare/warm up in the process,
-outside steady-state timing. Keep CPU and monotonic wall measurements distinct.
+outside steady-state timing. Keep the hang watchdog outside the measurement.
 No zero-on-clock-error, Debug skip, guessed startup subtraction or hidden crossover.
 
 Read and freeze the historical baseline before the new measurement is recorded.

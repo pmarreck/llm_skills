@@ -42,6 +42,47 @@ sizes. Caches, allocator thresholds, SIMD, NUMA, frequency and I/O can break tha
 model. Record hardware/runtime/backend context and compare compatible histories.
 Store transient load/thermal/frequency evidence separately from stable cohort identity.
 
+## Choosing a counter
+
+Use the same metric, measurement scope and normalization at every size.
+For example, 10 and 20 ms of CPU work give a ratio of 2. If a busy worker
+waits 60 ms to run the second sample, elapsed time suggests a ratio of 8.
+Repetition and dividing by the first sample cannot guarantee cancellation.
+
+- For `./big_o`, count operations that track the claimed cost, such as key
+  comparisons. Counting inputs alone would miss a quadratic inner loop.
+  Check the output and keep every adjacent ratio. Also test a fixed workload
+  to catch increases in absolute cost.
+- For CPU time use process CPU (all threads) for one process, thread CPU
+  only for intentionally isolated work, or the change in cgroup v2
+  `cpu.stat` / `usage_usec` for an exclusive Linux job scope. Include the
+  relevant children. A launcher misses independent build daemons and remote
+  workers. Attribute them separately or report incomplete coverage.
+- On Linux, `perf stat -e instructions -- COMMAND` or `perf_event_open`
+  with `PERF_COUNT_HW_INSTRUCTIONS` counts retired instructions. Record the
+  executor architecture, CPU model, event filters, inheritance and counter
+  running/enabled times. Keep user-only and user-plus-kernel counts separate.
+  Reject missing, partial or multiplexed counts for a full-work comparison.
+  Instructions vary by CPU, compiler and code path, even for equal results.
+- If hardware counters are unavailable, use a separately calibrated CPU
+  series when the contract allows it. Otherwise report missing evidence.
+  Never substitute elapsed time, zero, or a different CPU's baseline.
+
+The current `performance_profiling` schema accepts `operations` and `cpu_ns`.
+It has no dedicated retired-instruction metric. Keep hardware counters
+distinct from algorithmic operations. Existing `wall_ns` and elapsed
+`startup_ns` cases need review before reuse. Verify a replacement against
+the same workload and establish a fresh baseline before switching. Never
+drop a required check or reinterpret seconds as CPU seconds.
+
+Keep a separate monotonic watchdog generous enough for known healthy work
+at the slowest supported load. On expiry stop the job and its descendants
+through the runner, preserve diagnostics and report an incomplete run.
+Exclude it from performance history. A CPU budget alone cannot catch a deadlock.
+
+Sources include the [Linux counter interface](https://man7.org/linux/man-pages/man2/perf_event_open.2.html)
+and [cgroup v2 CPU accounting](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html#cpu).
+
 ## Measurement phases
 
 1. Prepare/generate the fixture before the timed kernel.
@@ -51,7 +92,7 @@ Store transient load/thermal/frequency evidence separately from stable cohort id
    scaling setup separately when it is user-visible or grows with input.
 3. Warm the actual code inside its process; discard warmup samples and label
    cache state as cold, warmed or a defined mixture.
-4. Measure repeated verified work with monotonic wall and process/thread CPU clocks.
+4. Measure repeated verified work with the declared counter or CPU clock.
 5. Check the output/work invariant outside the timed region.
 6. Teardown and check ownership separately.
 
@@ -71,22 +112,15 @@ work on a busy host off the measured CPUs only partly: pick the CPU pool
 (`PERFORMANCE_CPUS`) away from known heavy jobs, and treat a noisy sweep as
 inconclusive, never as a shape result.
 
-CPU time is useful for single-threaded compute. Wall time answers user-visible
-parallel/I/O duration; multi-threaded CPU time sums work across threads. Record
+Process CPU time sums work across threads. Record
 which clock and thread/process scope was used. Keep repetitions long enough for
 clock resolution, record aggregation and sample spread, and report excessive
 noise as inconclusive. Do not hide noise with an unbounded best-of search.
 
-Record fixed-workload absolute timing and input growth as distinct series; one
-does not replace the other. Startup-to-ready is an absolute phase with a defined
-ready marker, no input-growth ratio. The shared adapter can time process spawn to
-receipt of that marker, separately from in-process kernel samples. Record that
-IPC/scheduling boundary. An in-process entry-to-ready duration must disclose that
-it excludes interpreter/loader startup. Cold first work is another useful case.
-
-`hyperfine --shell=none --warmup N` is useful for whole-process measurements;
-include hyperfine in the flake if used. Its empty-shell calibration cannot remove
-the application's startup cost. Do not subtract an unrelated no-op duration,
+Measure startup work to a defined ready marker separately from steady-state
+work. State whether the counter covers loader and interpreter startup.
+Elapsed spawn-to-ready includes scheduling and IPC delays. Exclude it from
+cost comparisons. Do not subtract an unrelated no-op duration,
 clamp negative residuals, or force a global governor/cache/ASLR change unasked.
 
 Use optimized shipping builds for performance, and separate safety-enabled
