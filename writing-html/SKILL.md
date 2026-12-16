@@ -1,6 +1,6 @@
 ---
 name: writing-html
-description: Use when building, changing or reviewing HTML pages and browser apps, including static sites, generated HTML and single-page navigation. Check deep links, browser history, favicons and rich link previews for shareable pages. Skip HTML email and embedded fragments without a document or navigation.
+description: Use when building, changing or reviewing HTML pages and browser apps, including static sites, generated HTML and single-page navigation. Check deep links, browser history, favicons, rich link previews and portable HTML with embedded images. Skip HTML email and embedded fragments without a document or navigation.
 ---
 
 # Writing HTML
@@ -43,14 +43,28 @@ deep pages too. A host-root favicon can belong to a different site.
   and description in the initial HTML. Include image dimensions and alt text.
   For large cards include `twitter:card` set to `summary_large_image` and
   matching title, description, image and image alt text.
-- Use absolute public HTTPS URLs for the object and image. A representative
-  1200 × 630 JPEG or PNG with a clear central subject is a useful starting
-  point. Use assets cleared for publication. Exclude private content and
+- Use absolute public HTTPS URLs for the object and image. Start with a
+  1200 × 630 image with a clear central subject. Match the format to the
+  receiving crawler as well as the browser. Use assets cleared for publication. Exclude private content and
   avoid exposing restricted pages or inventing a production domain.
 - Serve distinct metadata in the HTTP response when destinations need
   distinct previews. For one static document, explain when every destination
   shares one card. Preserve the visitor's deep link on load. JavaScript-only
   metadata changes cannot help a client that never runs the app.
+
+## Can a phone open a saved copy?
+
+For a portable HTML report, make the content readable without scripts.
+Embed images directly in `img src="data:image/jxl;base64,…"` when the target
+viewer supports JPEG XL and the user prefers it. Use appropriately sized
+images and meaningful alt text. Avoid temporary `blob:` URLs, JavaScript-only
+image selection and paths to sibling files that will stay on the source
+machine. Keep public preview images at their own fetchable URLs.
+
+Open only the HTML file in a clean directory with scripting disabled at
+phone width. Check that all images decode, the page fits and captions remain
+readable. Distinguish a browser simulation from verification in the device's
+file viewer.
 
 ## Verify the delivered page
 
