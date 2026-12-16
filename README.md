@@ -89,6 +89,7 @@ for the full mechanism.
 | [`i18n`](i18n/SKILL.md) | Any user-facing UI work involving translations, locales, `--lang`, RTL, or bilingual errors |
 | [`memories`](memories/SKILL.md) | Curate, validate, consolidate, and promote durable shared/project memory lessons |
 | [`performance-profiling`](performance-profiling/SKILL.md) | Timing, CPU time, retired instructions, wall-clock hang timeouts, complexity ratios, memory gates and hardware-qualified baselines |
+| [`writing-html`](writing-html/SKILL.md) | HTML pages and web apps with deep links, browser history, favicons and rich link previews |
 | [`writing-nix`](writing-nix/SKILL.md) | Authoring, packaging, debugging, or contributing Nix code with current ecosystem context |
 | [`writing-rust`](writing-rust/SKILL.md) | Current Rust tooling, type-driven completeness, ownership and FFI boundaries |
 | [`writing-lua`](writing-lua/SKILL.md) | Lua and LuaJIT scripting, including safe long-string delimiters for embedded text and generated code |

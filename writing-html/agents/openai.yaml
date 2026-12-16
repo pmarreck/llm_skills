@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing HTML"
+  short_description: "Check deep links, browser history, icons and rich link previews"
+  default_prompt: "Use $writing-html to build or review this page and verify its navigation, favicon and link previews."
