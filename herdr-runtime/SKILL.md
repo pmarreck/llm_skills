@@ -24,6 +24,20 @@ report](https://github.com/herdrdev/herdr/issues/6283) for the index status.
 
 Review after: **2027-02-28**. Recheck the installed guides and upstream index.
 
+### Sharing files with a remote desktop
+
+In Codex terminal messages, put the full absolute path on its own line for
+files a person should open. Keep it visible and free of trailing punctuation.
+Codex 0.173.0 can underline a Markdown label for a `file://` target while
+omitting the destination from the terminal stream. Herdr cannot recover a
+missing target. A visible path lets Herdr detect the file directly. Cmd-click
+the path on macOS or Ctrl-click on Windows and Linux. Use ordinary links for
+HTTP and HTTPS.
+
+For HTML shared through the Mac remote file handler, prefer a self-contained
+page. Test a copy in an otherwise empty directory. Images chosen by JavaScript
+can work on the source machine and disappear when only the page is copied.
+
 Before changing anything, match the requested machine and its project root,
 then check the exact terminal and foreground process. An app space label, an hc
 terminal address, a legacy pane ID and a provider's conversation UUID are
