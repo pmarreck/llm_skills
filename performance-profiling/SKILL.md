@@ -1,6 +1,6 @@
 ---
 name: performance-profiling
-description: Measure work and investigate performance regressions. Use for benchmarks, timing, CPU time, Linux perf retired instructions, wall-clock (wallclock or wall time) timeouts, CI resource budgets, test speed, algorithmic complexity and growth ratios (big_o), bm/cg/mg, SIMD, auto-vectorization, branchless reductions, memory growth, allocations, leaks and measurement history.
+description: Measure work and investigate performance regressions. Use for benchmarks, timing, CPU time, Linux perf retired instructions, wall-clock (wallclock or wall time) timeouts, CI resource budgets, test speed, algorithmic complexity and growth ratios (big_o), bm/cg/mg, SIMD, auto-vectorization, branchless reductions, memory growth, allocator selection, allocation traces, buffer pools, leaks and measurement history.
 ---
 
 # Performance profiling
@@ -30,6 +30,8 @@ Read the references relevant to the task:
 - [Time and complexity](references/time-and-complexity.md) for workloads,
   startup, clocks, growth sweeps, noise and benchmark commands.
 - [Memory](references/memory.md) for allocator coverage, growth, residuals and RSS.
+- [Allocator comparisons](references/memory.md#choosing-an-allocator-or-buffer-pool)
+  for workload replay, cache budgets, worker lifetimes and contention controls.
 - [History and acceptance](references/history-and-acceptance.md) before implementing
   storage, historical comparisons, retries, CI integration or baseline changes.
 - [Language adapters](references/language-adapters.md) when implementing a probe,

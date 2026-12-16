@@ -1,6 +1,6 @@
 ---
 name: writing-rust
-description: Write, test, review, or debug Rust code. Covers current toolchains, explicit module dependencies, type-driven completeness, ownership at FFI boundaries, and Nix-controlled builds.
+description: Write, test, review, or debug Rust code. Covers current toolchains, explicit module dependencies, type-driven completeness, allocator selection, ownership at FFI boundaries, and Nix-controlled builds.
 ---
 
 # Writing Rust
@@ -116,6 +116,17 @@ path first works correctly, declare an optimistic expected complexity and add
 an enforced `./big_o` case. Use the shared `performance-profiling` skill; the
 Rust `big_o` crate can infer from measurements and check model bounds, but it
 does not discover or require declarations by itself.
+
+For [allocator comparisons](../performance-profiling/references/memory.md#choosing-an-allocator-or-buffer-pool),
+start with safe caller-owned buffer reuse and compare with the application's
+current allocator. Identify any custom global allocator before labeling the
+baseline `System`. Keep experiments local to the caller where possible.
+For a pool, preserve the backing allocation's original `Layout` for release
+even when a smaller request reuses it. Check alignment, failed growth with
+the original allocation intact, and worker exit if ownership can move.
+Direct `GlobalAlloc` calls alone cannot qualify a process-wide replacement.
+Its methods must avoid unwinding and recursive allocation, including through
+logging or profiling hooks. Verify observable work in optimized builds.
 
 For a hot ASCII predicate on a byte slice, baseline [`bytes.is_ascii()`](https://doc.rust-lang.org/std/primitive.slice.html#method.is_ascii).
 Compare the short-circuiting iterator with a safe [branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans)

@@ -201,6 +201,16 @@ algorithm changes, SIMD, LLVM-level tuning, or cache changes. Use
 `./big_o`, memory growth, history and acceptance rules. Measure before and
 after; include correctness and cross-platform dispatch checks for SIMD.
 
+For [allocator comparisons](../performance-profiling/references/memory.md#choosing-an-allocator-or-buffer-pool),
+inject the candidate as a `std.mem.Allocator` into the hot caller. Compare
+with the shipping allocator and, where supported, `std.heap.smp_allocator`
+in an optimized build. Exercise resize and remap refusal, copying fallback,
+over-alignment and failed growth with the old buffer intact. Track the
+backing allocation's original size and alignment separately from the slice
+requested by the caller. Before replacing libc symbols, check the pinned
+standard library for size queries such as `malloc_usable_size` during growth.
+All operations on a pointer must agree on its owning allocator.
+
 For a hot Boolean byte scan, try a [branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans)
 before choosing a fixed `@Vector` width. For example, this ASCII predicate
 lets the optimizer group independent loads and OR operations.
