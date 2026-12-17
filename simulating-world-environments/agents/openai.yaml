@@ -1,0 +1,4 @@
+interface:
+  display_name: "Simulate World Environments"
+  short_description: "Build a coherent sky, moving sea and vessel wakes"
+  default_prompt: "Use $simulating-world-environments to design or verify a shared sky, ocean surface and hull response for this project."

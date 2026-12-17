@@ -1,0 +1,4 @@
+interface:
+  display_name: "Optimize Wasm Floating Point"
+  short_description: "Choose and measure deterministic Wasm math paths"
+  default_prompt: "Use $optimizing-wasm-floating-point to evaluate CoreMath for this workload, verify the numerical contract, and compare CPU costs."

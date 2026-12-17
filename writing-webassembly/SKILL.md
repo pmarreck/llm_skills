@@ -114,10 +114,18 @@ after anything that can grow it. Read [embedding](references/embedding.md).
 ## Determinism
 
 Floating-point NaN bit patterns and relaxed-SIMD results can differ between
-engines. Simulations and replays should keep state in integers or fixed
-point. Wasmtime offers `-W nan-canonicalization` and
+engines. Choose integers or fixed point where their range and resolution
+fit. For floating-point state, shared transcendental kernels and exact
+replay tests, see [optimizing-wasm-floating-point](../optimizing-wasm-floating-point/SKILL.md).
+Wasmtime offers `-W nan-canonicalization` and
 `-W relaxed-simd-deterministic`, and fuel gives a reproducible execution
 bound.
+
+## Simulating world environments
+
+For shared sky and water lighting, moving waterlines and vessel wakes,
+see [simulating-world-environments](../simulating-world-environments/SKILL.md).
+Keep gameplay surface queries reproducible when shaders add fine detail.
 
 ## Nix builds
 

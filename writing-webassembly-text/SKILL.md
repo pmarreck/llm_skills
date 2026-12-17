@@ -144,6 +144,8 @@ Read only what the task needs.
 | GC structs and arrays, casts, i31ref, function references, tail calls, exceptions | [gc-and-references.md](references/gc-and-references.md) |
 | v128 lanes, shuffles, branchless Boolean reductions, block searches, accumulators, relaxed SIMD, SWAR | [simd.md](references/simd.md) |
 | Integer semantics, 128-bit math, rationals, fixed point, rounding modes, floats, transcendentals, integer-only math | [numerics.md](references/numerics.md) |
+| Reproducible floating-point simulation, CoreMath kernels, Worth register frames and call overhead | [optimizing-wasm-floating-point](../optimizing-wasm-floating-point/SKILL.md) |
+| Sky and ocean rendering, shared wave sampling, hull response and wakes | [simulating-world-environments](../simulating-world-environments/SKILL.md) |
 | UTF-8 validation, UTF-16, ASCII fast paths, scanning, hex and base64, number formatting | [text-and-binary.md](references/text-and-binary.md) |
 | Memory layout, arenas, allocators, linked lists, trees, hash tables, sorting | [memory-and-data-structures.md](references/memory-and-data-structures.md) |
 | Shared memory, atomics, wait/notify, mutexes and barriers, hosts for threads, testing threaded code | [threads.md](references/threads.md) |
