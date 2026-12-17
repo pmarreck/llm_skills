@@ -88,6 +88,13 @@ last pipeline step can be computed at that step. A steering correction used
 only when the vehicle moves belongs inside the moving branch. Run the
 pinned formatter and review together after moving these bindings.
 
+Treat a `Maybe.map`, `Maybe.mapN` or `Maybe.andThen` callback as a branch.
+If a value only feeds the callback, bind it inside that callback. For
+example, when four readings must all be present to build a pose, compute
+the rotation in the function passed to `Maybe.map4`. An outer `let` would
+compute it even when a reading is missing. A named local function keeps
+a longer callback readable and delays that work until the call.
+
 A successful compile proves types, not behavior. Test decoders against real
 payloads, including missing, `null` and wrong-typed fields.
 
