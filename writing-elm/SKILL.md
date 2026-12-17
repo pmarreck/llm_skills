@@ -82,6 +82,12 @@ bindings back to the branch guard. After the guard rules out a helm turn,
 only the active branch needs the turn angle, target heading and chart lookup.
 Move those bindings together so the next review can check the whole change.
 
+When adding an early return to an existing pipeline, scan the surrounding
+`let` for values that the new exit skips. A recovery dock used only by the
+last pipeline step can be computed at that step. A steering correction used
+only when the vehicle moves belongs inside the moving branch. Run the
+pinned formatter and review together after moving these bindings.
+
 A successful compile proves types, not behavior. Test decoders against real
 payloads, including missing, `null` and wrong-typed fields.
 
