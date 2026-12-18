@@ -41,14 +41,16 @@ cannot detect an omitted declaration. State any limits of discovery.
 
 ### Mapping to the existing engine
 
-`performance-profile` supports source discovery from revision `b27a31c`.
-Check the consuming project's pin first. Read its
-[declaration examples](https://github.com/pmarreck/performance_profiling/blob/b27a31c/docs/DECLARATIONS.md).
-Use `performance-profile inventory --source kernel.lua --module stats` to
-see the names before annotating. Elixir, Ruby, LuaJIT, Zig, Rust and C use
-Tree-sitter. Roc uses a lexical reader for named `name = |args|` bindings.
-Check coverage of generated code, anonymous functions and dialect extensions
-separately. Older pins need explicit registration until upgraded.
+Check the consuming project's pin. Source discovery starts at `b27a31c`.
+Earlier versions require explicit registration. From `0558030`, Elixir,
+Ruby, LuaJIT, Roc, Zig, Rust and C all use Tree-sitter. Read the
+[declaration examples](https://github.com/pmarreck/performance_profiling/blob/0558030/docs/DECLARATIONS.md).
+Run `performance-profile inventory --source kernel.lua --module stats`
+before annotating. Recheck Roc names on upgrade. The parser qualifies
+nested functions and discovers lambdas in record and tuple patterns.
+Unsupported syntax fails discovery. The pinned Roc grammar rejects some
+package headers without bodies and `where` aliases. Check generated code,
+anonymous functions and dialect extensions separately.
 
 In `profiling.json`, list files and stable module prefixes in `big_o.sources`.
 Each named function in these files needs a declaration or a reason for
