@@ -1,29 +1,91 @@
 # Time and input growth
 
-During implementation, ask of each function: **Is this on a hot path?** For a
-one-off operation, a theoretically suboptimal complexity is usually an
-optimization-pass concern. Once a hot-path function first works correctly,
-record an optimistic complexity estimate and add it to `./big_o`; later
-measurements can refine the estimate. Do not wait for an optimization pass to
-protect an important path from an obviously explosive algorithm.
+## Declaring cost before implementation
 
-For each declaration, state the expected model, meaningful input dimension(s),
-and fixture distribution. Sweep N, 2N, 4N, 8N while holding other dimensions
-fixed; multi-input algorithms need separate axes or representative joint sweeps.
-Cover adversarial and typical distributions. Version cases/fixtures and record
-seeds, iterations and raw samples. The gate must fail if a hot-path declaration
-has no measurement, a measurement has no declaration, or a declaration is stale
-or unexercised. An annotation not discovered and enforced by the runner is not
-a gate.
+Declare the expected cost before writing or changing **any** function or
+method that accepts, traverses or produces variable-size data. Include work
+driven by a numeric argument, a stream, state behind a handle or a callee.
+A rarely used import can be the first operation to see millions of rows.
+Declare O(1) access too. A lookup can quietly turn into a scan.
+
+Use native attributes when supported, otherwise a single comment immediately
+above the function with the language's comment prefix, `@big_o`, then a JSON
+object on one line. For example:
+
+```text
+// @big_o {"function":"stats::threshold_scan","id":"scan_full","n":"elements","work":"comparisons","model":"O(n)"}
+// @big_o {"function":"index::lookup","id":"lookup_hit","n":"stored keys","work":"key probes","model":"O(1)","basis":"expected"}
+// @big_o {"function":"join::pairs","id":"pairs_all","n":"left rows","m":"right rows","work":"pair visits","model":"O(n*m)"}
+```
+
+Each line illustrates a separate function. Use a fully qualified symbol,
+including module, receiver and overload signature where relevant. Give each
+workload a stable project-unique ID. Define each dimension in units, the
+work counted and a growth model. Default to worst case. For expected or
+amortized costs, name the basis and specify the distribution or sequence in
+the case. Record distinct claims separately. A model alone cannot specify
+fixtures, build flags, counter scope or numeric tolerances.
+
+Keep the production function directly callable. Inject dependencies and
+count work at the boundary that actually performs it. Use a small adapter to
+bind each ID to that function, deterministic fixtures, independent expected
+results, sizes and two acceptance checks. Run bounded cases via `./big_o`
+in `./test`. Batch cheap cases in one process while keeping separate counts.
+
+Check the inventory of in-scope functions against declarations, then match
+IDs to registered probes and required results. Discover symbols independently
+of the comments, using a compiler or language parser where available. Reject
+missing declarations, duplicate IDs, wrong symbols, orphan cases and missing
+or repeated results for the same case and condition. A comment search alone
+cannot detect an omitted declaration. State any limits of discovery.
+
+### Mapping to the existing engine
+
+The comment is a convention for project adapters. `performance-profile` v1
+reads case configuration and measurements. It has no source annotation
+reader. A project can use an explicit case registry until discovery exists.
+Report unverified coverage honestly. Do not count a comment as enforcement.
+
+In `profiling.json`, use separate case names such as `scan_full_growth` and
+`scan_full_fixed`, with `mode` set to `cg` and `comparison` set to `growth`
+and `absolute` respectively. Both can use the same benchmark adapter. Put the
+qualified function, workload ID and fixture version in each case's stable
+`definition` string, for example `stats::threshold_scan/scan_full/v1`.
+The engine puts this string in its comparison cohort. Keep a distinct name
+for each axis, distribution and core count. Never key on a bare function
+name, line number or source revision. Record the revision as provenance.
+Keep rename history explicit and require review before reusing a baseline.
+See [history and acceptance](history-and-acceptance.md) for cohort and
+storage requirements.
+
+### Two checks on verified work
+
+1. **Growth.** Sweep N, 2N, 4N, 8N while holding other dimensions fixed.
+   Test each axis and representative joint sweeps where inputs interact.
+   Include typical and adversarial shapes. For a positive model f, use
+   f(2n)/f(n) to set expectations over the actual range. Declare bounds and
+   noise allowance before measuring. The v1 engine uses one interval per
+   case. Split ranges when one interval would hide a violation.
+2. **Fixed-size cost.** Compare work at a representative size against
+   previously accepted history for that function and condition. Apply a
+   declared absolute ceiling where available. Track whole-kernel CPU or
+   instruction cost too if one counted operation can become more expensive.
+
+Validate both checks with equivalent-output variants. For a scan promising
+one comparison per element, 100, 200, 400 and 800 elements give ratios
+2, 2, 2. A second scan gives identical ratios but 800 comparisons at size
+400. The fixed-size check must reject it. An all-pairs scan should fail
+growth. Keep the measurement small, excluding harness initialization and
+warmup while charging per-call work. Record seeds, iterations and raw samples.
+Prefer exact deterministic bounds when the contract supplies them.
+
+### Interpreting growth
 
 For Rust projects, consider the pinned `big_o` crate as the inference and
 model-bound adapter. It fits measured sizes to candidate models, reports
 confidence and warnings, and supports upper/lower model assertions. The crate
-does not discover hot paths or force registration, so `./big_o` must still
-discover declarations and enforce completeness. Other languages should emit a
-shared versioned declaration protocol; use structured metadata when the
-language lacks a suitable annotation mechanism. Identify functions by stable
-operation key plus source location, not line numbers alone.
+does not discover functions or force registration, so `./big_o` must still
+check completeness. Include source locations in diagnostics.
 
 Preserve every adjacent growth ratio. `[2,4,2]` has a median of 2 and an important
 crossover; never gate only that median. Deterministic operation counts can provide

@@ -9,6 +9,21 @@ Use one shared measurement/evaluation engine with language adapters. The
 approved contract separates fixed-workload timing, input-growth evidence and
 memory cleanup. An unexpectedly faster or smaller result deserves review too.
 
+## Declare cost before implementation
+
+For every new or changed function or method handling variable-size data,
+including cold paths and constant-time access, write a structured
+[Big-O declaration](references/time-and-complexity.md#declaring-cost-before-implementation)
+up front. Name the dimensions, expected growth and work unit. Give the
+function an independently callable core with injected dependencies.
+Key history by project, qualified function name, workload ID and comparable
+measurement conditions including platform and architecture.
+
+Run bounded checks through `./big_o` in `./test`. Verify results, enforce
+each adjacent size ratio and compare fixed-size cost with accepted history.
+Prove the checks reject a worse growth rate and an extra pass that preserves
+the growth rate. A missing declaration, probe or required result blocks a pass.
+
 ## Which measure decides the result?
 
 - **Work budgets and speed regressions** use scoped CPU time or retired

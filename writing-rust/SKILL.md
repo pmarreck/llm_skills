@@ -111,11 +111,12 @@ can stay green while the exported interface becomes unusable.
 
 ## Performance and verification
 
-During implementation, ask whether each function is on a hot path. Once a hot
-path first works correctly, declare an optimistic expected complexity and add
-an enforced `./big_o` case. Use the shared `performance-profiling` skill; the
-Rust `big_o` crate can infer from measurements and check model bounds, but it
-does not discover or require declarations by itself.
+Before writing or changing a function handling variable-size inputs, declare
+its [Big-O expectation](../performance-profiling/references/time-and-complexity.md#declaring-cost-before-implementation),
+including cold paths and O(1) access. Use the qualified Rust path, including
+the impl or trait where needed. Enforce growth and fixed-size cost through
+`./big_o` in `./test`. The Rust `big_o` crate can infer models from measurements
+and check bounds. It does not discover or require declarations by itself.
 
 For [allocator comparisons](../performance-profiling/references/memory.md#choosing-an-allocator-or-buffer-pool),
 start with safe caller-owned buffer reuse and compare with the application's

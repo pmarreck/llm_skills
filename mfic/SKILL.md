@@ -14,6 +14,19 @@ A discipline for tests and runtime checks that can't be fooled by the same mista
 
 **Canonical source of truth:** `~/Documents/MFIC.md` (public gist id `b30aa3ca69cb70a5526f8a63ab8c8d7e`). That file is the full prose + worked examples; **edit it, not this skill, when the discipline evolves**, then refresh the summary below. This skill is the operational digest you apply while working.
 
+## During implementation
+
+For behavior changes, first edit only the tests. Run them against unchanged
+code and confirm the intended assertion fails. Make the smallest passing
+change, keep the regression and rerun after each refactor.
+
+For every function handling variable-size data, declare its
+[Big-O expectation](../performance-profiling/references/time-and-complexity.md#declaring-cost-before-implementation)
+up front. In the suite, verify the output and check every adjacent growth
+ratio and fixed-size cost against declared limits. Prove the gate catches
+both worse scaling and an extra pass with unchanged scaling. Track work per
+qualified function, workload, platform and architecture.
+
 ## The core idea
 
 Treat the producer of code/data — an LLM, or a hurried human — as an untrusted party in a production process, and place an **independent check at each handoff boundary** that derives its verdict from the *contract or the data itself*, never from the producer's account of it. This is the COSO / Sarbanes-Oxley internal-control model with the LLM as the new untrusted actor. TDD's red phase proves a test *can* fire — that is the **F** alone; MFIC adds the other three axes.
