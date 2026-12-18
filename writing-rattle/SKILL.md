@@ -13,6 +13,35 @@ includes both skills. Check `rattle/docs/THREAT_MODEL.md` before making
 assurance claims. This research toolchain has known soundness holes.
 Use trusted sources and isolated proof caches. Keep it out of production.
 
+## Pick a starting point
+
+| Task | Read next |
+| --- | --- |
+| Bootstrap, verify a target or audit a cached result | [Build and evidence](references/build-and-evidence.md) |
+| Write a contract or repair a failing goal | [Worked proof walkthrough](references/proof-workshop.md) |
+| Disallow an effect, prove deterministic output or bound work | [Determinism and cost](references/determinism-and-cost.md) |
+
+Paths beginning with `rattle/`, `antt/` or `x86-model/` are relative to
+the checkout. Bazel labels below refer to the module rooted at `rattle/`.
+For a first exercise follow the existing `separate/a` library through
+the `separate/c` executable. Its expected exit status is **42**.
+
+## Write the smallest useful contract
+
+| Need | Express it in Rattle |
+| --- | --- |
+| Caller must establish a precondition | `requires { P }`. Validate arbitrary external input in code. |
+| Property on normal return | `ensures { Q }`. Include relevant errors and state changes. |
+| Panic freedom | `#[never_panics]` still permits divergence. |
+| Termination and panic freedom | `#[total]` assumes no thread starvation and precludes blocking I/O. Resource aborts remain possible. |
+| Borrowed state | `x.now` for shared references. For mutable borrows compare `x.old` with `x.new` at borrow end. |
+| Effects during a call | Use `always io` for every prefix and `ensures io` for the return. See `rattle/tests/programs/cat/src/main.rt`. |
+
+Keep parsing, I/O and recovery around a small total core where possible.
+In a contract, unsigned integers are mathematical naturals. A statement
+about their sum still needs bounds for the machine operation. Spell out
+overflow behavior. Rattle's Rust dialect has its own panic and cast rules.
+
 ## Specify and check
 
 1. State the observable result, errors and allowed changes to state. Specify
@@ -42,6 +71,13 @@ Use trusted sources and isolated proof caches. Keep it out of production.
    proof mode, assumptions, checks and remaining gaps. Foreign contracts are
    axioms and limit verification to MIR. Even without FFI, source lowering,
    the checker and the machine model remain trust boundaries.
+
+## Reporting the result
+
+State the strongest claim actually checked. For example, a checked
+postcondition for a decoder's successful return can leave error handling,
+termination and compatibility with the published format open. Report those
+separately. Use [MFIC](../mfic/SKILL.md) to test the specification itself.
 
 ## Determinism and cost
 
