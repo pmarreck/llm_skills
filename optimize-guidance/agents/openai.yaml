@@ -1,0 +1,4 @@
+interface:
+  display_name: "Optimize Guidance"
+  short_description: "Test which agent instructions improve real work"
+  default_prompt: "Use $optimize-guidance to compare an existing skill, a shorter draft, and a baseline on matched tasks."

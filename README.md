@@ -88,6 +88,7 @@ for the full mechanism.
 | [`herdr-runtime`](herdr-runtime/SKILL.md) | Herdr App and `hc` for agent identity, terminal controls, layouts, and inbox notifications |
 | [`i18n`](i18n/SKILL.md) | Any user-facing UI work involving translations, locales, `--lang`, RTL, or bilingual errors |
 | [`memories`](memories/SKILL.md) | Curate, validate, consolidate, and promote durable shared/project memory lessons |
+| [`optimize-guidance`](optimize-guidance/SKILL.md) | Compare absent, full and condensed guidance on actual agent work and token use |
 | [`optimizing-wasm-floating-point`](optimizing-wasm-floating-point/SKILL.md) | Evaluate CoreMath for deterministic simulation, replay, Worth programs and SIMD with real workload measurements |
 | [`performance-profiling`](performance-profiling/SKILL.md) | Timing, CPU time, retired instructions, wall-clock hang timeouts, complexity ratios, memory gates and hardware-qualified baselines |
 | [`simulating-world-environments`](simulating-world-environments/SKILL.md) | Share sky and ocean lighting, simulate waves and vessel wakes, and verify waterlines, reflections and replay |
