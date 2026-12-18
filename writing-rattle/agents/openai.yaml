@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing Rattle"
+  short_description: "Check Rattle contracts, proofs and determinism"
+  default_prompt: "Use $writing-rattle to implement or review a Rattle program and explain exactly what its proofs establish."
