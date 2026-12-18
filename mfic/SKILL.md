@@ -1,70 +1,23 @@
 ---
 name: mfic
-description: >-
-  Use when designing or judging a test, gate, runtime check, or review process
-  for trustworthiness, especially for code or data produced by an LLM. Covers
-  Mechanically-Falsifiable Independent Control, including test selection,
-  independent oracles and reviewers, and enforcement through blocking hooks or
-  cryptographic authorization.
+description: Apply Mechanically-Falsifiable Independent Control and test-driven development when changing behavior, designing tests, reviewing evidence or deciding whether a gate should accept work.
 ---
 
-# MFIC — Mechanically-Falsifiable Independent Control
+# MFIC | Mechanically-Falsifiable Independent Control
 
-A discipline for tests and runtime checks that can't be fooled by the same mistake that produced the code.
+**TDD for behavior changes** First edit only the tests. Run them against unchanged code. Stop and inspect the failure. Only after the intended assertion fails may you edit the implementation. Make the smallest passing change. Keep the regression. Refactor as needed, rerunning the suite after each step.
 
-**Canonical source of truth:** `~/Documents/MFIC.md` (public gist id `b30aa3ca69cb70a5526f8a63ab8c8d7e`). That file is the full prose + worked examples; **edit it, not this skill, when the discipline evolves**, then refresh the summary below. This skill is the operational digest you apply while working.
+**Performance** For every function handling variable-size input, declare dimensions and expected Big-O up front in machine-readable form. In the suite, verify results and enforce explicit tolerances on every doubling ratio and fixed-size cost. Exclude harness setup and warmup. Track verified operations, Linux retired instructions or CPU time by qualified function, workload, platform and architecture. Wall time only guards against hangs.
 
-## During implementation
+Before accepting a handoff, name the claim, scope and decision. What plausible wrong result could pass? Use the cheapest check that catches it.
 
-For behavior changes, first edit only the tests. Run them against unchanged
-code and confirm the intended assertion fails. Make the smallest passing
-change, keep the regression and rerun after each refactor.
+- **M** Derive cases mechanically from the contract. Exhaust tractable mappings. Otherwise generate boundaries, mutations or properties. Reconcile required IDs exactly once. Check what discovery missed.
+- **F** Try to falsify the claim. Run known-good and faulty cases under equivalent conditions. Verify acceptance and rejection for the intended reason. Score only required detections.
+- **I** Independently verify conclusions and reasons against primary evidence, external references or necessary invariants. Identify shared assumptions. Round trips can hide paired errors. Without an independent oracle, have a separate approver derive criteria from the contract before seeing the implementation or rationale.
+- **C** Give the check authority to block or return failed or unverified work. Identify bypasses. Hard gates require separate authority, exact scope and replay protection. Authorize, log and review overrides.
 
-For every function handling variable-size data, declare its
-[Big-O expectation](../performance-profiling/references/time-and-complexity.md#declaring-cost-before-implementation)
-up front. In the suite, verify the output and check every adjacent growth
-ratio and fixed-size cost against declared limits. Prove the gate catches
-both worse scaling and an extra pass with unchanged scaling. Track work per
-qualified function, workload, platform and architecture.
+Record revision, inputs, expected and actual results, decision and limits. If both outcomes fit, report unknown. Reserve rejection of a claim for contrary evidence. Name the next decisive check.
 
-## The core idea
+For [performance gates](../performance-profiling/references/time-and-complexity.md#declaring-cost-before-implementation), demonstrate rejection of both worse scaling and an extra pass with unchanged scaling.
 
-Treat the producer of code/data — an LLM, or a hurried human — as an untrusted party in a production process, and place an **independent check at each handoff boundary** that derives its verdict from the *contract or the data itself*, never from the producer's account of it. This is the COSO / Sarbanes-Oxley internal-control model with the LLM as the new untrusted actor. TDD's red phase proves a test *can* fire — that is the **F** alone; MFIC adds the other three axes.
-
-**Litmus (apply this first):** *if the same agent wrote both the check and the thing checked, could it pass with wrong work?* Yes → gameable, not MFIC. No → MFIC.
-
-## The four load-bearing words (drop one, name what leaks in)
-
-- **Mechanically** — cases/oracle machine-swept, not hand-picked. ¬M → omission bugs.
-- **Falsifiable** — each case is a biting refutation you can't pre-arrange. ¬F → vacuous always-green tests, or weak oracles ("doesn't crash" hiding wrong output).
-- **Independent** — truth source causally independent of the producer (≡ audit **segregation of duties**: maker ≠ checker). ¬I → collusive tests; the axis TDD leaves open.
-- **Control** — a baseline to deviate from **plus** authority to fail/halt/steer. ¬C → telemetry that observes but never blocks.
-
-## Pick the strongest technique, cheapest first
-
-tractable finite mapping → exhaust it · inverse exists → round-trip `decode(encode(x))==x` · reference impl exists → differential · invariant survives a transform → metamorphic · can corrupt known-good input → mutation/shotgun (yields a *coverage number*, not a bool) · else → bounded property-based tests plus shrinking. **Prefer the oracle the author didn't write** — oracle-free (metamorphic, mutation, invariant-from-t0) beats an authored oracle. (Mutation testing needs a paired **specificity corpus** so a reject-everything checker can't score 100%, and a must-detect vs may-ignore split so padding/CRC don't count.)
-
-Two regimes: **static** (verify code in CI — detective) and **dynamic** (verify state in flight in prod — preventive: reject before next step; corrective: bounce back).
-
-## Independence — the axis TDD leaves open
-
-It has **two sources**, and which you need turns on one question: *is there an oracle outside the producer?*
-
-- **External oracle exists** (differential, round-trip, metamorphic, checksum/schema fixed at t0): **authorship is irrelevant to I** — the same agent may write code and check; it still can't make wrong work pass, because the judge is a separate causal entity.
-- **No external oracle** (hand-authored expected-values — classic example-based TDD): the author *is* the oracle, so the litmus bites. The **only** remaining source of independence is a **different author** who derives cases from the **contract**, never reading the implementation (a checker that reads the code is anchored → collusion through reading).
-
-**Operationalize without serializing — the producer/approver pair:** the producer writes its own tests red-green and codes against them (supplies **M**/**F**, never idles); an independent approver — ideally a **different model family** — holds *acceptance authority* over a passing test and may interrupt mid-stream (supplies **I**/**C**). The approver runs the litmus on the producer's tests ("do these actually pin the contract, or are they vacuous/collusive?") — a *test of controls*, not a redo.
-
-## Enforcement — the Control axis escalates
-
-Same invariant, escalating rungs, each closing the prior gap:
-
-1. **Instruction (policy)** — a written rule. M-F-I but **¬C**: no power to stop the action; leaks the moment it's ignored.
-2. **Blocking gate** — a hook that intercepts and refuses (pre-commit rejecting a stale field; pre-exec blocking a forbidden command). Supplies **C**. Circumventable by whoever controls the gate → **reasonable assurance**: reliably stops the *accidental* violation (the realistic threat), not a determined adversary. Correctly-scoped, not failed.
-3. **Cryptographic capability** — the actor *lacks the capability* to proceed alone. An approver signs the exact artifact (commit tree-hash, or a specific command+args) with a private key the producer doesn't hold; a verifier *the producer can't edit* (protected remote / isolated CI) admits only a matching, **fresh** signature. Add freshness — an `approved_at` timestamp with a short max-age, or a single-use nonce — or a "what+who" signature still replays across *when* into a standing grant. Two surfaces: **signed commits** (gate history; naturally fresh) and **signed actions** (gate certain privileged commands before they run; the time-gate matters most here).
-
-Every rung **relocates** trust (to the gate's host, the approver's key, the approver's independence) rather than eliminating it — still reasonable assurance, not proof. Every rung needs a break-glass **override**; since *management override of controls* is the classic weakness, make it **loud and logged** (signed, dated, reasoned, audit-trailed, reviewed) — a silent override is a hole; a conspicuous one preserves the assurance.
-
-## Evidence is constitutive
-
-A control that leaves no trail didn't run. Version measurement history (perf, allocation counts, coverage) by commit + hardware. Statistical members give *reasonable assurance*, not proof — the recognized standard, not a deficiency.
+[Full guide and examples](https://gist.github.com/pmarreck/b30aa3ca69cb70a5526f8a63ab8c8d7e#file-mfic-md) for human readers or when an agent needs clarification. Use the concise guidance above by default.
