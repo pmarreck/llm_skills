@@ -46,7 +46,10 @@ release, `rattle/bazel/rules.bzl` defines the build paths and
 
 Treat `proved = False`, `--unproved` and code-only output groups as
 development paths. A normal proved build can be quiet on success.
-Check any printed assumptions and `NAME.verdict.axioms` when emitted.
+Check printed assumptions and `NAME.verdict.axioms` when emitted.
+For a plain binary the initial rule declares this file only when axioms
+are requested and the target is outside the I/O harness. Absence alone
+establishes neither that proofs ran nor that the result is assumption-free.
 With foreign code, verify each declared contract independently. A false
 one can invalidate even memory safety. Report the conditional MIR result
 and the unverified foreign execution separately.

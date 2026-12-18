@@ -54,10 +54,14 @@ with explicit events. A deterministic return checker should distinguish
 the examples. If both workers also append their IDs to a log, reconsider
 the conclusion when log order becomes observable.
 
-For machine-model experiments read `x86-model/x86-examples/README.md`
-and `x86-model/x86-run/README.md`. Keep the full semantics available.
-A scheduler selecting one path can miss memory-order alternatives.
-Separate the choices the model permits from those the runner exercises.
+For machine-model experiments compare `x86-model/x86-examples/README.md`
+with `x86-model/x86-run/docs/DETAILS.md`. The initial runner sends stores
+straight to memory. Try two initially zero locations. One thread writes
+1 to X then reads Y. The other writes 1 to Y then reads X. Under immediate
+stores with program order preserved, both reads cannot return zero.
+With per-thread store buffers both reads can precede both flushes.
+Changing the runner's schedule alone cannot exercise that distinction.
+Report the runner's choices separately from what the model permits.
 
 ## Example of a linear-work claim
 
