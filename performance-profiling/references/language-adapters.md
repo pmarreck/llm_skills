@@ -1,5 +1,10 @@
 # Language adapters
 
+For Elixir, Ruby, LuaJIT, Roc, Zig, Rust and C, start with the
+[source inventory and registration commands](time-and-complexity.md#mapping-to-the-existing-engine).
+They check declarations and connect functions to cases. The project still
+supplies the executable probe and independent correctness checks.
+
 The engine consumes a CLI's `performance-measurement/v1` JSON, not its human
 benchmark output. See the tool's protocol and working pilot before creating an
 adapter. Keep the kernel independent of storage/history policy. Use proper JSON
