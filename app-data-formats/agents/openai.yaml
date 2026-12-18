@@ -1,0 +1,4 @@
+interface:
+  display_name: "Application Data Formats"
+  short_description: "Separate preferences, state and logs in JSON and PB JSON"
+  default_prompt: "Use $app-data-formats to design or review this application's settings, state and event formats and verify compatibility."

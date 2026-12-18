@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing Documentation"
+  short_description: "Choose Markdown or HTML and verify terminal readability"
+  default_prompt: "Use $writing-documentation to prepare this material for its readers and check that the essential evidence survives in a terminal."

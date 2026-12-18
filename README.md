@@ -92,6 +92,7 @@ for the full mechanism.
 | [`optimizing-wasm-floating-point`](optimizing-wasm-floating-point/SKILL.md) | Evaluate CoreMath for deterministic simulation, replay, Worth programs and SIMD with real workload measurements |
 | [`performance-profiling`](performance-profiling/SKILL.md) | Timing, CPU time, retired instructions, wall-clock hang timeouts, complexity ratios, memory gates and hardware-qualified baselines |
 | [`simulating-world-environments`](simulating-world-environments/SKILL.md) | Share sky and ocean lighting, simulate waves and vessel wakes, and verify waterlines, reflections and replay |
+| [`writing-documentation`](writing-documentation/SKILL.md) | Markdown entry points, substantial HTML guides and reports, JSON frontmatter and terminal readability |
 | [`writing-html`](writing-html/SKILL.md) | HTML pages and web apps with deep links, browser history, favicons and rich link previews |
 | [`writing-nix`](writing-nix/SKILL.md) | Authoring, packaging, debugging, or contributing Nix code with current ecosystem context |
 | [`writing-rust`](writing-rust/SKILL.md) | Current Rust tooling, type-driven completeness, ownership and FFI boundaries |
@@ -106,6 +107,7 @@ for the full mechanism.
 | [`writing-lean`](writing-lean/SKILL.md) | Lean 4 programs and proofs: agent proof workflow, traps and breaking changes, axiom audits, offline Nix builds, cross-language proofs and CI-compiled examples |
 | [`cross-platform-project-build-arch`](cross-platform-project-build-arch/SKILL.md) | Required Nix builds, target-separated outputs, host-specific PATH entrypoints, and complete application bundles |
 | [`multi-implementation-contracts`](multi-implementation-contracts/SKILL.md) | Interchangeable cores, separately built ABI consumers, shared acceptance suites and canonical core/frontend mappings |
+| [`app-data-formats`](app-data-formats/SKILL.md) | Portable JSON preferences, local state, JSONL event history and the PrintableBinary JSON value profile |
 | [`universal-app-frontend`](universal-app-frontend/SKILL.md) | Compatible GPUI package selection, shared native desktop UI architecture, platform pitfalls, and qualification |
 | [`test-isolation`](test-isolation/SKILL.md) | Disposable test state, safe publication tests and a Linux read-only-filesystem execution gate |
 | [`ship-it`](ship-it/SKILL.md) | Shipping work — commit/push, CI watch, tagged releases (named to avoid Claude Code's built-in `/ship`) |

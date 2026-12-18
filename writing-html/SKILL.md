@@ -5,6 +5,11 @@ description: Use when building, changing or reviewing HTML pages and browser app
 
 # Writing HTML
 
+For documentation and reports use [writing-documentation](../writing-documentation/SKILL.md)
+for format selection, JSON frontmatter, single-source publishing and the
+advisory terminal check. Public preview requirements apply only to pages
+intended for public sharing.
+
 For a new page or a release review, check each applicable section. For a
 targeted change, use the relevant checks and flag unrelated gaps separately.
 Keep the site's existing URL conventions, framework and deployment base.

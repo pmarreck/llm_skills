@@ -18,12 +18,9 @@ and its evidence rather than maintaining contradictory defaults.
 
 ## Separate preferences from machine-local state
 
-Store portable colors, fonts and ignore rules in `prefs.json`. Store window
-geometry, current playlists, configured repositories, machine-specific paths
-and login state in local `state.json`. Both files live in the application's
-config directory. Use the same convention for persisted CLI settings. The
-reference covers Git sync, migration and optional PrintableBinary encoding.
-[Application settings guidance](references/app-preferences-and-state.md)
+Use [app-data-formats](../app-data-formats/SKILL.md) for preferences,
+local state, structured logs and the JSON-specific PrintableBinary profile.
+Keep separate save paths so a window move cannot rewrite synced preferences.
 
 ## Resolve package identity before writing UI code
 
