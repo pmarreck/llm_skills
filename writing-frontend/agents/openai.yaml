@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing Frontends"
+  short_description: "Convert existing pages and build responsive Elm frontends"
+  default_prompt: "Use $writing-frontend to convert this frontend to Elm, keep real product behavior, and verify the deployed experience from mobile to ultrawide."

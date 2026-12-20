@@ -5,6 +5,10 @@ description: Use when building, changing or reviewing HTML pages and browser app
 
 # Writing HTML
 
+Use [writing-frontend](../writing-frontend/SKILL.md) for all front-facing
+webpages. Convert existing frontends to Elm. These HTML checks apply to the
+rendered result, initial document and fallback.
+
 For documentation and reports use [writing-documentation](../writing-documentation/SKILL.md)
 for format selection, JSON frontmatter, single-source publishing and the
 advisory terminal check. Public preview requirements apply only to pages
@@ -12,7 +16,7 @@ intended for public sharing.
 
 For a new page or a release review, check each applicable section. For a
 targeted change, use the relevant checks and flag unrelated gaps separately.
-Keep the site's existing URL conventions, framework and deployment base.
+Keep the site's existing URL conventions and deployment base.
 
 ## Can someone send this exact destination?
 

@@ -1,6 +1,6 @@
 ---
 name: writing-documentation
-description: Write and review GitHub About descriptions, README openings, terminal screenshots, Pages demos, guides and reports. Choose Markdown or HTML, publish from one source and check terminal readability. For application UI use writing-html.
+description: Write and review GitHub About descriptions, README openings, terminal screenshots, Pages demos, guides and reports. Choose Markdown or HTML, publish from one source and check terminal readability. Use writing-frontend for the Elm frontend of every public page.
 ---
 
 # Writing documentation
@@ -69,26 +69,12 @@ demo loads. For public command-line demos, prefer running the real WASM
 program against resettable sample data in the browser. Label recordings and
 simulations clearly. Never expose the maintainer's shell or private files.
 
-### Terminal input in browser demos
+### Front-facing pages
 
-Show one cursor per editable terminal. Use Ghostty's block cursor. Set
-`caret-color: transparent` on its editable mount and keyboard textarea.
-Blink only while the document has focus and the terminal contains focus.
-Keep the block steady on blur. Sync `term.options.cursorBlink` on mount,
-terminal `focusin` and `focusout`, and window focus and blur. Remove listeners
-when disposing a mount. Preserve focus outlines, selection and normal
-carets in separate form fields. Hide the block in output-only displays.
-
-Guard against Ghostty Web 0.4 focusing twice during `open()`. Respect
-touch layouts, deep links and existing focus. In browser tests check both
-computed caret colors, painted block changes on focus, blur and refocus,
-and actual typing. Drive the blink callback directly where practical.
-
-Anchor Ghostty's hidden textarea inside the terminal, usually with
-`position: relative` on the mount. Otherwise a mouse press can focus it
-at the document origin and scroll the terminal away mid-selection.
-Test a real drag after scrolling down. Check that the page stays put
-and the copied text matches the selection.
+Follow [writing-frontend](../writing-frontend/SKILL.md) for every front-facing
+page, including an existing guide. Convert it to Elm. Keep the initial HTML
+readable, give visitors real editable inputs, and check responsive layout,
+pointer feedback, terminal focus, cursor animation and drag selection.
 
 ## Make the initial HTML useful
 

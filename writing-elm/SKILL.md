@@ -5,6 +5,9 @@ description: Write, test, review or debug Elm code, elm.json projects and Elm bu
 
 # Writing Elm
 
+For frontend work, also follow [writing-frontend](../writing-frontend/SKILL.md).
+It covers migration to Elm, browser integration and release behavior.
+
 Researched on **2026-11-27**. The example project under `examples/` builds
 with `--optimize`, passes `elm-format`, its tests and `elm-review`, all offline
 in the Nix sandbox with Elm **0.19.2** from nixpkgs, and this repository's CI
@@ -199,6 +202,36 @@ the tag; report failures with `Decode.errorToString`. Read
 - Decode flags from `Json.Decode.Value`. Prefer one tagged port pair over a
   port per JavaScript function. Ports are asynchronous, carry only
   JSON-compatible values, and are not allowed in published packages.
+
+### Check the compiled boundary
+
+For multiple Elm mounts, derive the entry points, flag shapes and port
+directions from Elm. Quiet Depths checks the optimized bundle against this
+inventory. Check both missing and extra exports, each initializer, and
+which side sends and subscribes. Reject unrecognized declarations instead of
+silently dropping them. Exercise actual payloads in the browser too. A port
+name alone cannot prove the decoder and adapter agree.
+
+Optimized builds can rename internal record fields when the module graph
+changes. Instrument a semantic operation, such as a lookup or a traversal.
+If a probe must inspect emitted code, require the expected number of matches
+at each insertion point. A missed probe must fail the check. Prove the
+counter detects a slower implementation with identical output.
+
+### Run examples and uploads through the same engine
+
+For large binary inputs, keep raw bytes in the adapter or worker. Give Elm
+an opaque input ID and metadata. Fetching a sample and choosing a file should
+converge on the same validation and processing path. Invalidate the previous
+result on edit. Bind exports to the analyzed input snapshot. Test that a
+late reply for an old input cannot replace the current result.
+
+Separate loading from processing when claiming local execution. Stage the
+input and engine, disable network access, then trigger the real operation
+and check its output. Model meaningful outcomes separately. A scan without
+a text layer, a parsed document with zero matches and a failed parser call
+for different next actions. Keep progress formatting pure and inject its
+time input. Send worker failures to Elm so users can recover.
 
 ### Browser controls inside dialogs
 

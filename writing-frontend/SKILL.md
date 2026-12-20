@@ -1,0 +1,113 @@
+---
+name: writing-frontend
+description: Build, convert, test or review any user-facing frontend in Elm. Use for HTML, CSS, JS, JavaScript, TypeScript, websites, web apps, PWAs, interactive READMEs, GitHub Pages, responsive layouts, forms, UI components, browser WASM and Ghostty demos. Includes existing pages even when the requested change is small.
+metadata:
+  tags: "frontend, HTML, CSS, Elm, JS, JavaScript, TypeScript, UI, UX, web, PWA, WASM, Ghostty, responsive design, accessibility, GitHub Pages, README"
+---
+
+# Writing frontends
+
+**If the front-facing webpage doesn't yet use Elm, it needs to get converted to Elm.**
+Use Elm for all current and future frontend work. This includes landing
+pages, existing products, browser games, interactive documentation and demos.
+Inventory every entry point, including secondary pages and the existing app
+behind a new guide. A small edit to a legacy page still calls for migration.
+Preserve a working release throughout. Track any unfinished conversion explicitly.
+
+Runtime failures in shipped demos motivated this rule. Elm's types catch
+incompatible values and missing cases before deployment. Model valid states
+directly so the UI cannot claim a failed command succeeded or display results
+from a canceled request. Ports, browser APIs, CSS and WASM still need real tests.
+
+## Give Elm ownership
+
+- Put the model, transitions, validation, rendering, navigation, errors and
+  effects policy in Elm. Use explicit variants for loading, running, success,
+  cancellation and failure. Give asynchronous requests IDs and ignore stale replies.
+- Use semantic HTML and CSS. Keep static metadata, meaningful initial HTML and
+  script-free fallback. Generate shared prose and examples from one source.
+  Mount Elm into its own node. A token Elm widget beside the old JS app leaves
+  the migration unfinished. Retire superseded handlers and state.
+- Keep existing domain engines, CLIs and WASM. Isolate unavoidable JavaScript
+  in small adapters for startup, ports, workers, canvas, audio and platform APIs.
+  A renderer may own an isolated custom element's internals. Give every DOM node
+  one owner. Decode inbound data, surface malformed replies and initialization
+  failures in Elm, and release listeners, workers and timers on disposal.
+- When two projects need the same behavior, extract one tested, versioned
+  implementation and use it in both. Check for an existing one first. Share
+  Elm controls, worker protocol, terminal adapter and browser checks where they
+  match. Keep product commands, assets, themes and copy configurable. Pin the
+  dependency in Nix. Prove reuse with two real consumers before generalizing.
+- Follow [writing-elm](../writing-elm/SKILL.md) for the offline Nix build,
+  optimized compilation, formatting, tests and elm-review. Use
+  [writing-html](../writing-html/SKILL.md) for URLs, history and metadata and
+  [writing-documentation](../writing-documentation/SKILL.md) for publication.
+
+## Let visitors run the product
+
+Default to a working example. Accept user-supplied arguments, flags, input
+and files wherever the tool supports them. Run the real parser and engine.
+Show the editable invocation, output, diagnostics and exit status. Example
+buttons fill or run that same path. Include help, reset and cancellation for
+long work. Check a novel valid invocation, a malformed one and recovery
+against the native tool. A table of canned responses cannot pass this check.
+
+Use structured arguments and a disposable in-browser workspace with realistic
+fixtures. Bound resources. Keep host files, credentials, personal screenshots
+and arbitrary host shell access out. If a capability genuinely needs a server,
+hardware or a model, name the limitation next to the control. Show the real
+supported subset, label any recording and give a runnable local command.
+Preserve explicit project restrictions on data, publication and persistence.
+
+## One terminal cursor
+
+- In an editable Ghostty terminal, show only its block. Scope
+  `caret-color: transparent` to the mount, nested editable nodes and keyboard
+  textarea. Keep normal carets in separate fields and hide the block on
+  output-only displays. Preserve selection, focus outlines and keyboard access.
+- Anchor the hidden textarea inside its host, usually with `position: relative`.
+  Otherwise focus can jump to the document origin mid-drag. Respect existing
+  focus, fragment links and touch layouts during both immediate and deferred
+  focus calls from Ghostty Web 0.4.
+- Animate only while the document is visible and focused and the terminal
+  contains focus. Synchronize on mount, focusin/out, window focus/blur and
+  visibility changes. On blur or reduced motion leave the block steady and
+  visible. Respect an application-hidden cursor. Restart at full strength on
+  movement or refocus.
+- Match the Ghostty fragment shader. Fade out over **500 ms** and back over
+  **500 ms**. For elapsed milliseconds since the last move or focus, let
+  `u = abs(1 - (elapsed % 1000) / 500)` and `strength = u*u*(3 - 2*u)`.
+  Mix the bare cell with the rendered cursor cell at that strength, preserving
+  the glyph. Use the renderer's cursor pass or a cell-local equivalent.
+  Disable native blinking during the pulse. Never fade the whole canvas or
+  draw a second cursor. If the renderer only supports binary visibility, use
+  a single 500 ms half-cycle blink. Document any fixed-cadence limitation.
+- Drive the animation clock in tests. Inspect painted pixels at 0, 250, 500,
+  750 and 1000 ms. Expect full, half, bare, half, full for the pulse. Check
+  blur during the dimmest frame, refocus, typing, both native caret colors
+  and a real drag after scrolling. Assert stable page position and copied text.
+
+## Make controls obvious and use the screen
+
+Use real links, buttons and `details`/`summary`. Give every enabled clickable
+control a **pointer cursor**, including the whole Licenses disclosure and its
+icon. Include visible hover, keyboard focus and expanded states. Verify the
+computed cursor under the pointer, keyboard activation and touch behavior.
+Keep text selectable and disabled controls visibly inactive.
+
+Design from 320 px through **3440 × 1440**. Let the workspace grow. Place
+input, live output, visualizations and reference material beside each other
+when useful. Keep prose around 60–80 characters per line. Avoid a phone-width
+column on an ultrawide display and stretched full-width paragraphs. Stack
+panels on narrow screens in a sensible reading order. Refit the terminal
+after resize, contain wide output locally and preserve input and focus.
+
+## Verify the release
+
+Reproduce reported failures first. Test Elm transitions and decoders, then
+exercise the optimized build in a real browser. Fail on unexpected console
+errors, uncaught exceptions or rejected promises. Check deep links, reload,
+keyboard, touch, zoom, reset, blocked assets and script-free fallback. Inspect
+rendered layouts at phone, laptop and 3440 × 1440 sizes. Confirm the deployed
+revision and exercise it at its real base URL. Report remaining limits and
+distinguish emulation from physical device testing.

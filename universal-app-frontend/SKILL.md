@@ -1,20 +1,15 @@
 ---
 name: universal-app-frontend
-description: Choose or evolve the shared native desktop frontend stack for Linux, macOS and Windows. Use before scaffolding a GUI, selecting GPUI crates/components, or adapting the Mecha application pattern. Covers package identity, compatible pins, UI/domain boundaries, portable preferences, local app state and native qualification.
+description: Maintain existing native desktop GPUI integrations on Linux, macOS and Windows. Covers compatible crates and platform qualification. Use writing-frontend for all frontend work, including conversion of existing webpages to Elm.
 ---
 
 # Universal application frontend
 
-The current desktop default is Rust with the published **`gpui-pre`** snapshot
-family and a compatible **`gpui-component`** layer. “GPUI” is the framework name;
-it is not sufficient information to choose a Cargo dependency. This is an
-owner-selected starting point, not a claim that it is permanently the best
-framework or that desktop support proves browser/mobile support.
-
-Read project intent and its existing manifests first. A specified alternative
-or established frontend remains in scope; do not migrate it merely because this
-skill loaded. If the owner chooses a better stack later, update this decision
-and its evidence rather than maintaining contradictory defaults.
+Follow [writing-frontend](../writing-frontend/SKILL.md) for the Elm frontend
+standard. Convert every front-facing webpage to Elm, including web views
+in desktop hosts. This reference covers existing native GPUI integrations
+and explicit native platform requirements. Keep platform code behind a
+narrow boundary. Check project intent and manifests before changing the host.
 
 ## Separate preferences from machine-local state
 
@@ -24,7 +19,7 @@ Keep separate save paths so a window move cannot rewrite synced preferences.
 
 ## Resolve package identity before writing UI code
 
-1. For a new GPUI app, select a mutually compatible `gpui-pre`, platform,
+1. When maintaining GPUI, select a mutually compatible `gpui-pre`, platform,
    component and asset set. Do not start with `gpui = "..."` from crates.io
    because its name matches the requested framework. Check the component's
    actual Cargo manifest and lockfile, including workspace dependencies.
