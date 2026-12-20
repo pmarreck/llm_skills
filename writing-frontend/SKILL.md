@@ -59,6 +59,20 @@ hardware or a model, name the limitation next to the control. Show the real
 supported subset, label any recording and give a runnable local command.
 Preserve explicit project restrictions on data, publication and persistence.
 
+## Use Berkeley Mono for all monospace text
+
+Use `"Berkeley Mono", ui-monospace, monospace` everywhere monospace appears,
+including code, keyboard hints, editors, form fields, tables, terminal output
+and canvas labels. Share one font stack across CSS and renderers. Set it
+explicitly in Ghostty and canvas code. Use a local installation with fallback
+for missing fonts or glyphs. Only ship font files with explicit permission
+for web distribution. Recheck terminal sizing and selection after fonts load.
+
+At the bottom of every page that uses Berkeley Mono, include a visible footer
+credit such as “[Berkeley Mono](https://usgraphics.com/products/berkeley-mono) by U.S. Graphics Company.”
+Link the font name directly to that product page. Keep the credit visible
+outside collapsed disclosures and check the link on mobile and desktop.
+
 ## Make the prompt a real line editor
 
 The block marks the next insertion point. For a custom prompt, keep the
