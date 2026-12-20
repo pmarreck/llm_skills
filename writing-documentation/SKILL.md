@@ -84,6 +84,12 @@ touch layouts, deep links and existing focus. In browser tests check both
 computed caret colors, painted block changes on focus, blur and refocus,
 and actual typing. Drive the blink callback directly where practical.
 
+Anchor Ghostty's hidden textarea inside the terminal, usually with
+`position: relative` on the mount. Otherwise a mouse press can focus it
+at the document origin and scroll the terminal away mid-selection.
+Test a real drag after scrolling down. Check that the page stays put
+and the copied text matches the selection.
+
 ## Make the initial HTML useful
 
 Put the conclusion, assumptions, commands, links, warnings and supporting
