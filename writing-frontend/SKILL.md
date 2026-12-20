@@ -59,6 +59,28 @@ hardware or a model, name the limitation next to the control. Show the real
 supported subset, label any recording and give a runnable local command.
 Preserve explicit project restrictions on data, publication and persistence.
 
+## Make the prompt a real line editor
+
+The block marks the next insertion point. For a custom prompt, keep the
+editable buffer and cursor together in Elm. Decode Ghostty key sequences
+into editing actions, including sequences split across input chunks. Dropping
+every Escape-prefixed event silently disables arrow keys. If a real shell or
+TUI owns editing, forward input to it exactly once and honor its cursor.
+
+- Left and Right move through the input. Home and End go to its boundaries.
+  Up and Down traverse history or move vertically where supported. Restore
+  the draft when returning from history. Never move into the prompt prefix.
+- Insert typing and paste at the cursor. Backspace removes the preceding
+  character, Delete the following one. Respect boundaries. Enter submits
+  the whole edited line even when the cursor is in the middle.
+- Redraw the changed text, clear stale cells and put the block at the new
+  position. Preserve the insertion point through wrapping, resize and refocus.
+  For Unicode input distinguish grapheme boundaries from terminal cell widths.
+- Verify with real keys, painted coordinates and submitted results. For
+  example, type `82 2`, press Left, type `8` and press Enter. Expect `82 82`.
+  Compare with direct entry. Exercise both deletion directions, edge keys,
+  wrapped lines and a narrow viewport. Verify normal field editing still works.
+
 ## One terminal cursor
 
 - In an editable Ghostty terminal, show only its block. Scope
