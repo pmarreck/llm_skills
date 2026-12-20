@@ -1,6 +1,6 @@
 ---
 name: writing-documentation
-description: Choose Markdown or HTML when writing or reviewing READMEs, guides, research, architecture, benchmarks or decision reports. Use for single-source publishing, HTML JSON frontmatter and advisory terminal readability checks. For application UI use writing-html.
+description: Write and review GitHub About descriptions, README openings, terminal screenshots, Pages demos, guides and reports. Choose Markdown or HTML, publish from one source and check terminal readability. For application UI use writing-html.
 ---
 
 # Writing documentation
@@ -17,6 +17,37 @@ before adding navigation or interactive features.
 Apply these defaults to new work and substantive revisions. Keep existing
 format contracts and explicit delivery requests. Avoid bulk conversions.
 
+## Earn the first five seconds
+
+Read the GitHub About description and the first prose paragraph of the
+default-branch README **independently**. Can a new visitor tell what problem
+this solves, why they care and how to use it? Keep strong openings. Prioritize
+missing, outdated and implementation-first ones. Check the rest of the README
+for stale commands, examples, links and support claims while you are there.
+
+- **About** leads with a concrete outcome. Name the key capabilities and ways
+  in (CLI, TUI, app, library, API, FFI). Keep it punchy enough for search.
+  Include speed when measured. Give the workload and units or the comparator.
+- **README** restates the benefit in more detail. Verify platforms and
+  interfaces against what ships. Link measured speed to reproducible evidence
+  with input size, machine, version and baseline. Omit unsupported claims.
+  Save implementation history for later.
+- **End the opening with proof.** Set up one useful example in the final
+  sentence and put it immediately below. Show a real command and its output,
+  an API call and its result, or an in-use GUI or TUI screenshot. Prefer a
+  screenshot for visual CLIs such as directory trees. Give images useful alt
+  text and keep commands copyable. Use clean, public fixtures.
+
+Capture actual terminal output through libghostty with the Cobalt2 palette
+and Berkeley Mono. Render the resulting styled cells locally. Verify the
+font, glyphs, contrast and line wrapping at README width. Keep the capture
+command and inputs reproducible. Never commit private paths, credentials or
+font files with the image.
+
+For a fleet review, track About and README separately by repository and
+revision. Coordinate substantive rewrites with the project owner. Recheck
+both published surfaces before marking them done.
+
 ## Author each fact once
 
 Keep the GitHub entry point useful without leaving the repository. Link to
@@ -30,6 +61,13 @@ sections when practical. For an HTML-first report, generate the terminal
 view on demand. For benchmarks, derive the initial table and interactive
 charts from the same [structured data](../app-data-formats/SKILL.md).
 Never require two hand-edited versions to stay in sync.
+
+For a richer GitHub Pages companion, build `README.html` from the same
+opening, examples and evidence as `README.md`. Link to the verified live
+page from Markdown. Keep the static example usable before an interactive
+demo loads. For public command-line demos, prefer running the real WASM
+program against resettable sample data in the browser. Label recordings and
+simulations clearly. Never expose the maintainer's shell or private files.
 
 ## Make the initial HTML useful
 

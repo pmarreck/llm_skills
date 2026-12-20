@@ -2,11 +2,20 @@
 
 [![Mechatron Prime CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fthelio-nixos.tail66c90.ts.net%2Fbadges%2Fllm_skills.json&style=for-the-badge)](https://thelio-nixos.tail66c90.ts.net/mechatron-prime/)
 
-A collection of cross-cutting skills for
-[Claude Code](https://docs.claude.com/en/docs/claude-code/overview),
-[Codex](https://developers.openai.com/codex/skills/), and compatible agent
-harnesses. Each skill is a focused procedure that an agent invokes when its
-task matches the skill description.
+Teach [Claude Code](https://docs.claude.com/en/docs/claude-code/overview)
+and [Codex](https://developers.openai.com/codex/skills/) your workflow once
+and reuse it across projects. Install the skills from one checkout, then
+edit a procedure in one place for both agents. For example, from this
+checkout you can give Codex a repeatable README review in two steps.
+
+```sh
+./install --codex
+```
+
+Then ask Codex in a project with a README.
+
+> Use $writing-documentation to review the opening. What can I do with
+> this project, and what example would prove it?
 
 This repo is the canonical home for general-purpose skills that aren't
 tied to any single project. Project-coupled skills (skills whose job IS
