@@ -69,6 +69,21 @@ demo loads. For public command-line demos, prefer running the real WASM
 program against resettable sample data in the browser. Label recordings and
 simulations clearly. Never expose the maintainer's shell or private files.
 
+### Terminal input in browser demos
+
+Show one cursor per editable terminal. Use Ghostty's block cursor. Set
+`caret-color: transparent` on its editable mount and keyboard textarea.
+Blink only while the document has focus and the terminal contains focus.
+Keep the block steady on blur. Sync `term.options.cursorBlink` on mount,
+terminal `focusin` and `focusout`, and window focus and blur. Remove listeners
+when disposing a mount. Preserve focus outlines, selection and normal
+carets in separate form fields. Hide the block in output-only displays.
+
+Guard against Ghostty Web 0.4 focusing twice during `open()`. Respect
+touch layouts, deep links and existing focus. In browser tests check both
+computed caret colors, painted block changes on focus, blur and refocus,
+and actual typing. Drive the blink callback directly where practical.
+
 ## Make the initial HTML useful
 
 Put the conclusion, assumptions, commands, links, warnings and supporting
