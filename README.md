@@ -134,6 +134,7 @@ skill. An older `.md` path may remain as a relative link for existing callers.
 | [`optimizing-wasm-floating-point`](optimizing-wasm-floating-point/SKILL.md) | Evaluate CoreMath for deterministic simulation, replay, Worth programs and SIMD with real workload measurements |
 | [`performance-profiling`](performance-profiling/SKILL.md) | Timing, CPU time, retired instructions, wall-clock hang timeouts, complexity ratios, memory gates and hardware-qualified baselines |
 | [`simulating-world-environments`](simulating-world-environments/SKILL.md) | Share sky and ocean lighting, simulate waves and vessel wakes, and verify waterlines, reflections and replay |
+| [`writing-demos`](writing-demos/SKILL.md) | Compile the full product to browser WASM and verify visitor inputs against the native release |
 | [`writing-documentation`](writing-documentation/SKILL.md) | Markdown entry points, substantial HTML guides and reports, JSON frontmatter and terminal readability |
 | [`writing-frontend`](writing-frontend/SKILL.md) | Convert existing pages to Elm and build responsive, working demos with reusable controls, terminal behavior and browser checks |
 | [`writing-html`](writing-html/SKILL.md) | HTML pages and web apps with deep links, browser history, favicons and rich link previews |

@@ -7,6 +7,11 @@ metadata:
 
 # Writing WebAssembly
 
+For browser demos, playgrounds and interactive READMEs, follow
+[writing-demos](../writing-demos/SKILL.md) before choosing a target.
+Compile the full original product to WASM. Preserve features when optimizing
+download size and prove parity against the native release.
+
 Researched on **2026-11-27** with nixpkgs' wasmtime 50.0.1, wasm-tools
 1.263.0 and Rust 1.99.1. The [examples](examples/) build and run under
 wasmtime offline in this repository's CI.

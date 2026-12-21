@@ -14,6 +14,11 @@ Inventory every entry point, including secondary pages and the existing app
 behind a new guide. A small edit to a legacy page still calls for migration.
 Preserve a working release throughout. Track any unfinished conversion explicitly.
 
+**Every browser demo must compile the full original product to WASM.**
+Apply [writing-demos](../writing-demos/SKILL.md) before choosing a build
+strategy, including for upgrades to existing demos. Elm owns the interface.
+The product owns all behavior. A partial port is unfinished.
+
 Runtime failures in shipped demos motivated this rule. Elm's types catch
 incompatible values and missing cases before deployment. Model valid states
 directly so the UI cannot claim a failed command succeeded or display results
@@ -45,19 +50,13 @@ from a canceled request. Ports, browser APIs, CSS and WASM still need real tests
 
 ## Let visitors run the product
 
-Default to a working example. Accept user-supplied arguments, flags, input
-and files wherever the tool supports them. Run the real parser and engine.
-Show the editable invocation, output, diagnostics and exit status. Example
-buttons fill or run that same path. Include help, reset and cancellation for
-long work. Check a novel valid invocation, a malformed one and recovery
-against the native tool. A table of canned responses cannot pass this check.
-
-Use structured arguments and a disposable in-browser workspace with realistic
-fixtures. Bound resources. Keep host files, credentials, personal screenshots
-and arbitrary host shell access out. If a capability genuinely needs a server,
-hardware or a model, name the limitation next to the control. Show the real
-supported subset, label any recording and give a runnable local command.
-Preserve explicit project restrictions on data, publication and persistence.
+Start with a working, editable example. Accept arbitrary visitor inputs and
+send them and presets through the same real WASM path. Show the invocation,
+output, diagnostics and exit status. Never simulate behavior or replay results.
+Use structured arguments and a disposable browser workspace. Protect host
+files, credentials and private data. Preserve publication and persistence
+restrictions. Run the [demo release checks](../writing-demos/SKILL.md#prove-the-shipped-build-runs-the-product)
+before claiming parity.
 
 ## Use Berkeley Mono for all monospace text
 

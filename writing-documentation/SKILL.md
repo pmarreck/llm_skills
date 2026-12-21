@@ -67,9 +67,11 @@ Never require two hand-edited versions to stay in sync.
 For a richer GitHub Pages companion, build `README.html` from the same
 opening, examples and evidence as `README.md`. Link to the verified live
 page from Markdown. Keep the static example usable before an interactive
-demo loads. For public command-line demos, prefer running the real WASM
-program against resettable sample data in the browser. Label recordings and
-simulations clearly. Never expose the maintainer's shell or private files.
+demo loads. Every interactive demo must compile the full original product
+to WASM and run arbitrary visitor inputs. Follow [writing-demos](../writing-demos/SKILL.md)
+from the first build through release verification. A labeled recording or
+sample transcript can illustrate documentation but cannot satisfy a demo request.
+Never expose the maintainer's shell or private files.
 
 ### Front-facing pages
 

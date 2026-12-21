@@ -1,0 +1,4 @@
+interface:
+  display_name: "Writing Demos"
+  short_description: "Ship the full product as a browser WASM demo"
+  default_prompt: "Use $writing-demos to compile the full product to WASM and verify the browser demo against the native release with inputs outside the presets."
