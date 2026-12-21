@@ -1,0 +1,1 @@
+TRANSLATION_CAPABILITY.frontmatter.md
