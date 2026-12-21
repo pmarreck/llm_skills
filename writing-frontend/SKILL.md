@@ -2,7 +2,7 @@
 name: writing-frontend
 description: Build, convert, test or review any user-facing frontend in Elm. Use for HTML, CSS, JS, JavaScript, TypeScript, websites, web apps, PWAs, interactive READMEs, GitHub Pages, responsive layouts, forms, UI components, browser WASM and Ghostty demos. Includes existing pages even when the requested change is small.
 metadata:
-  tags: "writing-frontend, skill, frontend, HTML, CSS, Elm, JS, JavaScript, TypeScript, UI, UX, web, PWA, WASM, Ghostty, responsive design, accessibility, GitHub Pages, README"
+  tags: "writing-frontend, skill, frontend, HTML, CSS, Elm, JS, JavaScript, TypeScript, UI, UX, web, PWA, WASM, Ghostty, Cobalt2, Berkeley Mono, cursor shader, responsive design, accessibility, GitHub Pages, README"
 ---
 
 # Writing frontends
@@ -67,10 +67,24 @@ explicitly in Ghostty and canvas code. Use a local installation with fallback
 for missing fonts or glyphs. Only ship font files with explicit permission
 for web distribution. Recheck terminal sizing and selection after fonts load.
 
-At the bottom of every page that uses Berkeley Mono, include a visible footer
-credit such as “[Berkeley Mono](https://usgraphics.com/products/berkeley-mono) by U.S. Graphics Company.”
-Link the font name directly to that product page. Keep the credit visible
-outside collapsed disclosures and check the link on mobile and desktop.
+## Credit the font and terminal style
+
+At the bottom of every page that uses Berkeley Mono, link the font name to
+its product page. For every in-browser terminal, credit the actual theme
+beside the font and link to its source. If the palette differs, say “adapted
+from” and name the original. For a custom theme, link to its definition.
+
+When the cursor uses the Ghostty pulse, link to the public gist with the
+Linux and macOS shaders and installation instructions. Credit the effect
+even when the browser implements the curve in its own renderer. Use these
+exact link destinations for Berkeley Mono, Cobalt2 and the pulse.
+
+> [Berkeley Mono](https://usgraphics.com/products/berkeley-mono) by U.S. Graphics Company ·
+> [Cobalt2 theme](https://github.com/mbadolato/iTerm2-Color-Schemes/blob/master/ghostty/Cobalt2) ·
+> [Get the pulsing cursor for Ghostty](https://gist.github.com/pmarreck/b56d94f6c936e5438c7a432e25452cf7)
+
+Include only the credits that apply. Keep them visible outside collapsed
+disclosures and verify the links on mobile and desktop.
 
 ## Make the prompt a real line editor
 
