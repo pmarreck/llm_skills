@@ -5,10 +5,10 @@ description: Use the plans CLI to record and rate ideas, decide which work merit
 
 # Planning work
 
-Keep planned work and near-term commitments in the same PLAN.md. A plain
-bullet (an idea in the `plans` CLI) is planned but not prioritized. A checkbox
-marks work prioritized for now or the immediate future. Run `plans` for work
-to execute and `plans --ideas` for planned work to consider. Keep enough
+Keep ideas and near-term commitments in the same PLAN.md. Reserve open
+checkboxes for work you definitely expect to finish in the near future.
+Use plain bullets for prospective, lower-priority, deferred or shelved work.
+Run `plans` for commitments and `plans --ideas` for plain bullets. Keep enough
 context to make a later decision without repeating the investigation.
 
 Use `plans` as the default interface for `PLAN.md`. Use
@@ -33,24 +33,25 @@ a competing one; the table names the default only.
 
 ## Decide what to work on
 
-- Record a new observation or planned task as a plain bullet by default. A
-  bullet is valid planned work, not a discarded or lesser item; it has not
-  been prioritized yet. Say what would justify promoting it, such as a second
-  incident, a measured slowdown or a cheaper way to verify the behavior.
+- Record a new observation or planned task as a plain bullet by default.
+  Say what would justify promoting it, such as a second incident, a measured
+  slowdown or a cheaper way to verify the behavior.
   Bullets can stay on file indefinitely.
-- Give a checkbox to requested work, necessary implementation steps and
-  well-supported near-term priorities within the agreed scope. Exercise
-  judgment yourself. Ask only when the owner's judgment is critical, such
+- Before promoting an item, ask whether you definitely expect to finish it
+  soon. An important long-term goal can stay a plain bullet while its next
+  concrete step gets a checkbox. Use your judgment. Ask the owner only
+  when their judgment is critical, such
   as choosing between product directions or accepting a material risk.
   Honor explicit holds, budgets and action-specific approvals.
 - Compare the harm and frequency of deferring the work with what it would
   displace today and what it would cost to maintain. Prefer a cheap check
   covering a class of failures when it protects the same behavior. Preserve
   required coverage. Rare severe failures can still merit immediate work.
-- Demote a discretionary commitment when the evidence changes. Preserve the
-  reason and ID. Never quietly demote a direct request, hide blocked work,
-  clear a reminder by reclassifying items or promote ideas to stay busy.
-  Changing a parent leaves each child's commitment intact.
+- When a commitment is genuinely deferred or loses priority, use
+  `plans demote --id ID` to remove its checkbox. Record why the priority
+  changed and keep the original ID. Never quietly demote a direct request,
+  hide blocked work, reclassify items just to silence a reminder or promote
+  ideas to stay busy. Changing a parent leaves each child's commitment intact.
 - Every agent is responsible for the whole plan, including old or forgotten
   items and those recorded by earlier sessions. Never dismiss an item as
   another session's queue. Report it as done (with its commit), still open,
