@@ -1,6 +1,8 @@
 ---
 name: clarify-before-building
 description: Resolve materially underspecified change requests before implementation, recover existing decisions, ask focused questions, and preserve acceptance criteria. Use when competing interpretations affect scope, user-visible behavior, cost, data safety, or how success is verified. Do not turn clear small edits, exploratory discussion, or read-only investigation into a requirements ceremony.
+metadata:
+  tags: "clarify-before-building, skill, requirements, scope, ambiguity, questions, decisions"
 ---
 
 # Clarify before building
@@ -94,10 +96,10 @@ decision separately. Continue safe unrelated work while that choice is pending.
 
 ## Evidence and limits
 
-Read [references/evidence.md](references/evidence.md) when explaining the
+Read [references/evidence.frontmatter.md](references/evidence.frontmatter.md) when explaining the
 research basis or changing this procedure. It separates empirical findings,
 existing engineering practice and owner-requested interview preferences from
 the paper's untested governance proposal. Do not import its case-study effect
 sizes, mandatory regeneration, or architectural machinery as established rules.
-Use [references/scenarios.md](references/scenarios.md) for maintenance review;
+Use [references/scenarios.frontmatter.md](references/scenarios.frontmatter.md) for maintenance review;
 these are decision checks, not evidence that an agent follows the procedure.

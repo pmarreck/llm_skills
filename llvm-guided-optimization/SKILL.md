@@ -1,6 +1,8 @@
 ---
 name: llvm-guided-optimization
 description: Use when optimizing profiled Zig hot paths via LLVM IR, investigating missed auto-vectorization, branchless reductions, SIMD code generation or hand-optimized IR.
+metadata:
+  tags: "llvm-guided-optimization, skill, LLVM, Zig, optimization, performance, assembly, SIMD, vectorization"
 ---
 
 # LLVM-Guided Optimization
@@ -98,7 +100,7 @@ Common things to look for in the `.ll` output:
 | No hardware intrinsic for known operation | Missed pattern recognition | Use explicit builtins: `@ctz`, `@clz`, `@popCount`, `@byteSwap` |
 | Scalar loop over byte array | Possible tail, cost decision or missed SIMD | Identify the main loop and check vectorizer diagnostics before testing explicit vectors |
 
-For a [branchless byte scan](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans),
+For a [branchless byte scan](../performance-profiling/references/simd-and-vectorization.frontmatter.md#branchless-reductions-for-scans),
 compare the early return with the [Zig OR reduction](../writing-zig/SKILL.md#performance-and-deeper-checks).
 Look for vector loads, vector `or` and a final combine such as
 `llvm.vector.reduce.or`. Follow the induction variable and inspect the

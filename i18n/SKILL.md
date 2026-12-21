@@ -1,6 +1,8 @@
 ---
 name: i18n
 description: Use when translations, locales, multilingual support, RTL, bilingual errors, or --lang behavior are mentioned, or when i18n has already been enabled for a CLI, TUI, web, or GUI project. Before introducing i18n to an existing non-localized project, obtain and record an explicit project-owner decision. Establishes the canonical 50-locale set and prepare/enforce discipline.
+metadata:
+  tags: "i18n, skill, localization, locales, translation, RTL, multilingual, Unicode"
 ---
 
 # i18n — internationalization discipline for user-facing UI
@@ -165,7 +167,7 @@ low-resource language that passes msgfmt, placeholder-parity, and even the
 completeness gate. **Structural gates prove structure, not meaning.**
 
 Non-negotiable rules (the details, tiers, and current model recommendations
-live in the companion **`TRANSLATION_CAPABILITY.md`** — a dated, volatile doc,
+live in the companion **`TRANSLATION_CAPABILITY.frontmatter.md`** — a dated, volatile doc,
 re-benchmark per language before trusting it):
 
 - **Probe every new locale before trusting automated output.** Translate its

@@ -1,6 +1,8 @@
 ---
 name: writing-elm
 description: Write, test, review or debug Elm code, elm.json projects and Elm builds. Covers the Elm compiler from nixpkgs, offline Nix builds with elm-test-rs and elm-review, domain modeling, The Elm Architecture at scale, JSON decoder traps, JavaScript interop, rendering performance and the compile errors agents commonly hit. Use for Elm source, elm.json, elm-test/elm-review setup or Elm packaging; not merely for serving an already-built Elm bundle.
+metadata:
+  tags: "writing-elm, skill, Elm, frontend, HTML, JS, JavaScript, ports, testing, Nix"
 ---
 
 # Writing Elm
@@ -33,7 +35,7 @@ before changing anything. `elm --version` must equal `elm.json`'s
   nixpkgs pin.
 - Builds and checks run inside Nix with no network. Copy the example's
   `default.nix`, `checks.nix` and `nix/` directory, and read
-  [toolchain and Nix](references/toolchain-and-nix.md) before setting up or
+  [toolchain and Nix](references/toolchain-and-nix.frontmatter.md) before setting up or
   changing an Elm build, test runner, minifier or elm-review.
 
 ## Verification loop
@@ -56,7 +58,7 @@ work done**, along with the formatter and tests. Fix findings rather than
 disabling rules; on the example, elm-review caught unused constructor
 arguments, missing `let` annotations and unexposed types. If the project has
 no `review/` configuration, add one as
-[toolchain and Nix](references/toolchain-and-nix.md#elm-review) describes and
+[toolchain and Nix](references/toolchain-and-nix.frontmatter.md#elm-review) describes and
 wire it into the checks. Running `elm-review --template ...` without a local
 configuration does not work: the template targets Elm 0.19.1 and fails with
 ELM VERSION MISMATCH.
@@ -152,7 +154,7 @@ same wrap in torpedo ETA formatting with `truncate`.
 - A message carries only data its handler uses: `Time.every 1000 (\_ -> Tick)`
   rather than `Tick Time.Posix` with the time ignored.
 
-Read [architecture](references/architecture.md) for scaling an app, effects,
+Read [architecture](references/architecture.frontmatter.md) for scaling an app, effects,
 interop, rendering performance and testing.
 
 ## JSON decoding: the trap that compiles
@@ -185,7 +187,7 @@ optional name valueDecoder =
 and [Tests.elm](examples/tests/Tests.elm) proves both the trap and the fix.
 Recursive decoders need `Decode.lazy`; tagged unions decode with `andThen` on
 the tag; report failures with `Decode.errorToString`. Read
-[JSON](references/json.md) before writing or reviewing decoders or encoders.
+[JSON](references/json.frontmatter.md) before writing or reviewing decoders or encoders.
 
 ## Architecture in brief
 
@@ -281,7 +283,7 @@ timestamp and `\label -> " · " ++ label` for a caption prefix. Both
 `((<=) 0)` and `((++) " · ")` compile, but a project's
 `NoConfusingPrefixOperator` review rule can reject them.
 
-Read [mistakes](references/mistakes.md) for the full catalog with causes and
+Read [mistakes](references/mistakes.frontmatter.md) for the full catalog with causes and
 fixes: numeric types, `comparable` keys, recursion depth, DOM pitfalls,
 interop and tooling.
 

@@ -1,6 +1,8 @@
 ---
 name: writing-lua
 description: Write, edit, or review Lua and LuaJIT code, including scripts that embed text or generate source code.
+metadata:
+  tags: "writing-lua, skill, Lua, LuaJIT, strings, heredoc, scripting"
 ---
 
 # Writing Lua

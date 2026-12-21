@@ -1,6 +1,8 @@
 ---
 name: dispatch
 description: Use when dispatching background subagents for substantial tasks, especially fanning out parallel work that needs progress checkpointing.
+metadata:
+  tags: "dispatch, skill, subagents, parallelism, delegation, background"
 ---
 
 # Dispatch

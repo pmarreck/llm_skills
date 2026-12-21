@@ -1,11 +1,13 @@
 ---
 name: simulating-world-environments
 description: Design, implement or verify realistic skies, volumetric clouds, weather, ocean waves, boat motion and two-way wake coupling in games or interactive 3D worlds. Use for sailing and submarine simulations, WebGL or GLSL water and sky shaders, reflections, foam, caustics, moving waterlines, replay consistency and mobile rendering budgets. Includes Quiet Depths implementation and test pointers.
+metadata:
+  tags: "simulating-world-environments, skill, simulation, graphics, lighting, water, waves, weather, rendering"
 ---
 
 # Simulate world environments
 
-Use [the implementation map](references/quiet-depths.md) for the tested
+Use [the implementation map](references/quiet-depths.frontmatter.md) for the tested
 Quiet Depths code, original sources, tuning choices and browser probes.
 Treat its values as starting points. Decide what the player must see,
 what they can interact with and what must survive a replay.

@@ -1,6 +1,8 @@
 ---
 name: performance-profiling
 description: Measure work and investigate performance regressions. Use for benchmarks, timing, CPU time, Linux perf retired instructions, wall-clock (wallclock or wall time) timeouts, CI resource budgets, test speed, algorithmic complexity and growth ratios (big_o), bm/cg/mg, SIMD, auto-vectorization, branchless reductions, memory growth, allocator selection, allocation traces, buffer pools, leaks and measurement history.
+metadata:
+  tags: "performance-profiling, skill, profiling, performance, benchmarking, timing, time, CPU, wall-clock, wallclock, instructions, complexity, memory, SIMD, optimization"
 ---
 
 # Performance profiling
@@ -13,7 +15,7 @@ memory cleanup. An unexpectedly faster or smaller result deserves review too.
 
 For every new or changed function or method handling variable-size data,
 including cold paths and constant-time access, write a structured
-[Big-O declaration](references/time-and-complexity.md#declaring-cost-before-implementation)
+[Big-O declaration](references/time-and-complexity.frontmatter.md#declaring-cost-before-implementation)
 up front. Name the dimensions, expected growth and work unit. Give the
 function an independently callable core with injected dependencies.
 Key history by project, qualified function name, workload ID and comparable
@@ -35,21 +37,21 @@ the growth rate. A missing declaration, probe or required result blocks a pass.
   runs under load. A timeout leaves the run incomplete. Never use elapsed
   seconds, their ratios or a wall-time fallback for a performance verdict.
 
-See [choosing a counter](references/time-and-complexity.md#choosing-a-counter)
+See [choosing a counter](references/time-and-complexity.frontmatter.md#choosing-a-counter)
 before adding or migrating a gate. Missing required evidence is inconclusive.
 
 Read the references relevant to the task:
 
-- [SIMD and vectorization](references/simd-and-vectorization.md) for measured hot-path optimization, compiler inspection, scalar equivalence and portable dispatch.
-- [Feedback latency](references/feedback-latency.md) for test-suite runtime budgets, separate build timing, CI waiting, fixture minimization and actionable agent feedback.
-- [Time and complexity](references/time-and-complexity.md) for workloads,
+- [SIMD and vectorization](references/simd-and-vectorization.frontmatter.md) for measured hot-path optimization, compiler inspection, scalar equivalence and portable dispatch.
+- [Feedback latency](references/feedback-latency.frontmatter.md) for test-suite runtime budgets, separate build timing, CI waiting, fixture minimization and actionable agent feedback.
+- [Time and complexity](references/time-and-complexity.frontmatter.md) for workloads,
   startup, clocks, growth sweeps, noise and benchmark commands.
-- [Memory](references/memory.md) for allocator coverage, growth, residuals and RSS.
-- [Allocator comparisons](references/memory.md#choosing-an-allocator-or-buffer-pool)
+- [Memory](references/memory.frontmatter.md) for allocator coverage, growth, residuals and RSS.
+- [Allocator comparisons](references/memory.frontmatter.md#choosing-an-allocator-or-buffer-pool)
   for workload replay, cache budgets, worker lifetimes and contention controls.
-- [History and acceptance](references/history-and-acceptance.md) before implementing
+- [History and acceptance](references/history-and-acceptance.frontmatter.md) before implementing
   storage, historical comparisons, retries, CI integration or baseline changes.
-- [Language adapters](references/language-adapters.md) when implementing a probe,
+- [Language adapters](references/language-adapters.frontmatter.md) when implementing a probe,
   especially for Zig, C FFI or LuaJIT.
 
 ## Required optimization checkpoint
@@ -63,7 +65,7 @@ rejected, or deferred with a bottleneck/priority reason. This is a consideration
 requirement, not an instruction to add intrinsics to every loop. Follow the
 SIMD reference for correctness, platform dispatch and before/after evidence.
 
-For hot scans, compare early exit with a [branchless reduction](references/simd-and-vectorization.md#branchless-reductions-for-scans)
+For hot scans, compare early exit with a [branchless reduction](references/simd-and-vectorization.frontmatter.md#branchless-reductions-for-scans)
 when the result permits it. Check generated code before adding explicit
 vectors. Include both common inputs and cases where early exit saves work.
 

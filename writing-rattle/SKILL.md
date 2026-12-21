@@ -1,6 +1,8 @@
 ---
 name: writing-rattle
 description: Write, prove, optimize or review Anthropic Rattle (.rt), its AnTT specifications and proofs (.antt), or its verified builds. Use for Rattle determinism claims and proof failures. Ordinary Rust and Lean use their own skills.
+metadata:
+  tags: "writing-rattle, skill, Rattle, determinism, proofs, verification, contracts, compiler"
 ---
 
 # Writing Rattle
@@ -17,9 +19,9 @@ Use trusted sources and isolated proof caches. Keep it out of production.
 
 | Task | Read next |
 | --- | --- |
-| Bootstrap, verify a target or audit a cached result | [Build and evidence](references/build-and-evidence.md) |
-| Write a contract or repair a failing goal | [Worked proof walkthrough](references/proof-workshop.md) |
-| Disallow an effect, prove deterministic output or bound work | [Determinism and cost](references/determinism-and-cost.md) |
+| Bootstrap, verify a target or audit a cached result | [Build and evidence](references/build-and-evidence.frontmatter.md) |
+| Write a contract or repair a failing goal | [Worked proof walkthrough](references/proof-workshop.frontmatter.md) |
+| Disallow an effect, prove deterministic output or bound work | [Determinism and cost](references/determinism-and-cost.frontmatter.md) |
 
 Paths beginning with `rattle/`, `antt/` or `x86-model/` are relative to
 the checkout. Bazel labels below refer to the module rooted at `rattle/`.

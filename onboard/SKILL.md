@@ -1,6 +1,8 @@
 ---
 name: onboard
 description: Reconstruct a dead session's context from its on-disk transcript when the session ended before /handoff could run - the service dropped, the budget ran out, or the terminal died. Use when starting work in a project whose previous session left no HANDOFF document, or when the user asks what the last session was doing.
+metadata:
+  tags: "onboard, skill, onboarding, project, setup, conventions"
 ---
 
 # onboard — reconstruct context from a transcript
@@ -23,7 +25,7 @@ context from there, in a new session, of possibly a **different** LLM.
   left off.
 - A session died and the user wants the work resumed rather than restarted.
 
-**Do not** invoke it to summarise the *current* session. That is what `handoff`
+**Do not** invoke it to summarize the *current* session. That is what `handoff`
 is for, and a live agent's memory beats any transcript.
 
 ## Not `claude --resume`
@@ -35,7 +37,7 @@ is for, and a live agent's memory beats any transcript.
 ## It is a degraded handoff. Say so.
 
 A live `handoff` knows what the agent was *about to do* and the unstated
-judgement behind it. A transcript shows only what was said and done. You will
+judgment behind it. A transcript shows only what was said and done. You will
 recover decisions, tool calls, files touched, commits, and the user's own words
 verbatim. You will not recover intent that was never typed.
 
@@ -73,9 +75,9 @@ gap of idle days cannot drag in months-old work.
 
 **Reduction is the whole point.** Measured over 246 live transcripts on
 2026-07-31: 356 MB in, 19.9 MB out, 17.9x. Feeding a raw transcript to a
-summariser would consume the very context you are trying to seed.
+summarizer would consume the very context you are trying to seed.
 
-### Step 2 — summarise in a SUBAGENT
+### Step 2 — summarize in a SUBAGENT
 
 Hand the collected text to a **subagent**, never to the main session. The big
 read must stay out of the context being seeded; the main session receives only
@@ -133,7 +135,7 @@ Two traps, both found by running against the real corpus:
    plain strings, so "array content means tool result" is wrong on both edges.
    The reliable discriminator is `promptSource ∈ {typed, queued}` — on one
    session, 49 human turns out of 662 user records. `promptSource == "system"`
-   is an injected notification: kept, but labelled `SYSTEM`, never as something
+   is an injected notification: kept, but labeled `SYSTEM`, never as something
    the user said.
 2. **`~/.claude/projects` holds non-transcripts.** `subagents/workflows/*/
    journal.jsonl` contains `{started,result}` records. The reducer rejects those
@@ -143,8 +145,8 @@ Two traps, both found by running against the real corpus:
 ## Schema drift is expected, and must fail loudly
 
 Both tools' record classifiers will go stale as Claude Code changes. An
-unrecognised record type is a **hard error**, never a silent skip: a filter that
-quietly drops what it does not recognise turns a schema change into data loss
+unrecognized record type is a **hard error**, never a silent skip: a filter that
+quietly drops what it does not recognize turns a schema change into data loss
 that looks exactly like a quiet session.
 
 When the reducer refuses with `unknown record type(s)`, that is the design

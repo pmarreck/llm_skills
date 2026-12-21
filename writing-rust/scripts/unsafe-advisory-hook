@@ -47,7 +47,7 @@ local function resolve(path)
 	return out
 end
 local skill_dir = resolve(script_dir .. "/..") or (script_dir .. "/..")
-local REFERENCE = skill_dir .. "/references/unsafe-code.md"
+local REFERENCE = skill_dir .. "/references/unsafe-code.frontmatter.md"
 
 -- Count `unsafe` keyword tokens in Rust source, skipping comments (nested
 -- block comments included), string and raw string literals, char literals

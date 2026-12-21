@@ -1,6 +1,8 @@
 ---
 name: optimize-guidance
 description: Measure whether agent instructions change actual work. Use when evaluating, condensing, combining or retiring skills, prompts or repository guidance, or investigating the token cost of repeated rules.
+metadata:
+  tags: "optimize-guidance, skill, prompts, skills, guidance, experiments, ablation, tokens, evaluation"
 ---
 
 # Optimize guidance
@@ -18,7 +20,7 @@ Choose the shortest guidance that preserves the behavior people rely on. A model
 
 For **each model and harness**, run each task in fresh isolated sessions with **no target skill text**, **the full original**, and **the condensed candidate**. Hold other context, tools, permissions, input revision and sampling settings fixed. Rotate order. Verify which text actually loaded. If you force inclusion, test normal skill discovery separately.
 
-Collect edits, tool results and deliverables. Score the choices made and the resulting quality separately. Check against independent evidence. Count unfinished runs and false alarms. A claim of compliance earns no credit. Keep infrastructure failures distinguishable from model errors. Use the [trial sheet and worked example](references/trial.md) to record paired outcomes.
+Collect edits, tool results and deliverables. Score the choices made and the resulting quality separately. Check against independent evidence. Count unfinished runs and false alarms. A claim of compliance earns no credit. Keep infrastructure failures distinguishable from model errors. Use the [trial sheet and worked example](references/trial.frontmatter.md) to record paired outcomes.
 
 ## Decide
 

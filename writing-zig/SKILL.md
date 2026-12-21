@@ -1,6 +1,8 @@
 ---
 name: writing-zig
 description: Write, test, review, migrate, or debug Zig code and build scripts. Use for Zig language, standard-library, build-system, package, allocator, C ABI, performance, and compiler-version work; establish the project's pinned Zig version before applying any API guidance.
+metadata:
+  tags: "writing-zig, skill, Zig, build, migration, compiler, testing"
 ---
 
 # Writing Zig
@@ -11,7 +13,7 @@ APIs substantially. Never infer an API from memory or from an unversioned
 example.
 
 When stamping build identity, follow the shared
-[build revision rule](../writing-nix/references/build-revisions.md).
+[build revision rule](../writing-nix/references/build-revisions.frontmatter.md).
 
 ## Establish the project's actual toolchain first
 
@@ -35,7 +37,7 @@ As of 2026-11-05, Zig `0.17.1` is the latest stable release. It was announced
 November 3 as a 0.17.0 bug-fix release; verify individual issues before
 claiming they are resolved. Development builds are on 0.18. For an authorized
 0.16-to-0.17 migration, use `upgrading-zig-16-to-17` and [the interim migration
-reference](references/zig-0.16-to-0.17.md).
+reference](references/zig-0.16-to-0.17.frontmatter.md).
 
 The owner's Obsidian `ZIG_RECENT_API_CHANGES.md` is a detailed historical
 quick reference for projects pinned to 0.14–0.16. Its 0.16 section is not a
@@ -89,7 +91,7 @@ use the exported library.
 
 Nix is required. Before adding or changing Zig dependencies, follow
 [`writing-nix`](../writing-nix/SKILL.md), especially its
-[dependency portability reference](../writing-nix/references/dependency-portability.md).
+[dependency portability reference](../writing-nix/references/dependency-portability.frontmatter.md).
 That reference is authoritative for choosing between a ZON package, a pinned
 flake input, and Nix-staged source; it also defines Zig package hashes versus
 Nix fixed-output hashes, transitive cache prefetching, private sources, and
@@ -158,7 +160,7 @@ Each project uses one libc for all of its Linux builds. Static musl is the
 default; dynamic glibc is for programs that must load host GPU, display or
 audio libraries. Neither may depend on a Nix store path. The policy, the
 reasons (never static glibc) and the blocking gate live in
-[writing-nix's runtime-independence gate](../writing-nix/references/consuming-build-outputs.md).
+[writing-nix's runtime-independence gate](../writing-nix/references/consuming-build-outputs.frontmatter.md).
 These are the Zig mechanics, verified on Zig 0.16.0.
 
 - **Static musl:** build for `-Dtarget=<cpu>-linux-musl`. Zig bundles musl
@@ -201,7 +203,7 @@ algorithm changes, SIMD, LLVM-level tuning, or cache changes. Use
 `./big_o`, memory growth, history and acceptance rules. Measure before and
 after; include correctness and cross-platform dispatch checks for SIMD.
 
-For [allocator comparisons](../performance-profiling/references/memory.md#choosing-an-allocator-or-buffer-pool),
+For [allocator comparisons](../performance-profiling/references/memory.frontmatter.md#choosing-an-allocator-or-buffer-pool),
 inject the candidate as a `std.mem.Allocator` into the hot caller. Compare
 with the shipping allocator and, where supported, `std.heap.smp_allocator`
 in an optimized build. Exercise resize and remap refusal, copying fallback,
@@ -211,7 +213,7 @@ requested by the caller. Before replacing libc symbols, check the pinned
 standard library for size queries such as `malloc_usable_size` during growth.
 All operations on a pointer must agree on its owning allocator.
 
-For a hot Boolean byte scan, try a [branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans)
+For a hot Boolean byte scan, try a [branchless reduction](../performance-profiling/references/simd-and-vectorization.frontmatter.md#branchless-reductions-for-scans)
 before choosing a fixed `@Vector` width. For example, this ASCII predicate
 lets the optimizer group independent loads and OR operations.
 

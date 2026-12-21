@@ -32,10 +32,10 @@ end
 local required = {
 	"SKILL.md",
 	"agents/openai.yaml",
-	"references/toolchain-and-nix.md",
-	"references/json.md",
-	"references/architecture.md",
-	"references/mistakes.md",
+	"references/toolchain-and-nix.frontmatter.md",
+	"references/json.frontmatter.md",
+	"references/architecture.frontmatter.md",
+	"references/mistakes.frontmatter.md",
 	"examples/elm.json",
 	"examples/elm-srcs.nix",
 	"examples/default.nix",
@@ -65,8 +65,8 @@ check(description ~= nil and #description <= 1024,
 	description and tostring(#description) or "missing")
 
 -- Every relative link in the skill's Markdown resolves.
-local docs = { "SKILL.md", "references/toolchain-and-nix.md", "references/json.md",
-	"references/architecture.md", "references/mistakes.md" }
+local docs = { "SKILL.md", "references/toolchain-and-nix.frontmatter.md", "references/json.frontmatter.md",
+	"references/architecture.frontmatter.md", "references/mistakes.frontmatter.md" }
 for _, rel in ipairs(docs) do
 	local text = read(skill .. "/" .. rel) or ""
 	local base = skill .. "/" .. (rel:match("^(.*)/[^/]+$") or ".")

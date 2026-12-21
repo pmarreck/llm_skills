@@ -1,6 +1,8 @@
 ---
 name: writing-documentation
 description: Write and review GitHub About descriptions, README openings, terminal screenshots, Pages demos, guides and reports. Choose Markdown or HTML, publish from one source and check terminal readability. Use writing-frontend for the Elm frontend of every public page.
+metadata:
+  tags: "writing-documentation, skill, documentation, README, Markdown, HTML, Pages, frontmatter, writing"
 ---
 
 # Writing documentation

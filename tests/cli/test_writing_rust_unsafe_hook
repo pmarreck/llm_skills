@@ -13,7 +13,7 @@ local script_dir = arg[0]:match("^(.*)/[^/]+$") or "."
 local root = script_dir .. "/../.."
 -- UNSAFE_ADVISORY_HOOK lets a mutation run point the suite at a broken copy.
 local hook = os.getenv("UNSAFE_ADVISORY_HOOK") or (root .. "/writing-rust/scripts/unsafe-advisory-hook")
-local reference = root .. "/writing-rust/references/unsafe-code.md"
+local reference = root .. "/writing-rust/references/unsafe-code.frontmatter.md"
 
 local function sq(s)
 	return "'" .. s:gsub("'", "'\\''") .. "'"
@@ -77,7 +77,7 @@ local function advises(label, payload, file_hint)
 	check(hso.hookEventName == "PreToolUse"
 		and ctx:find("unsafe", 1, true)
 		and ctx:find(file_hint, 1, true)
-		and ctx:find("references/unsafe-code.md", 1, true),
+		and ctx:find("references/unsafe-code.frontmatter.md", 1, true),
 		label, "context=" .. ctx)
 end
 

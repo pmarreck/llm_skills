@@ -1,6 +1,8 @@
 ---
 name: erect-agent-stack
 description: Start or rejoin a project's persistent coding agent in Herdr, preserving its directory, agent identity and conversation context. Use when asked to spin up an agent, restore an exited project agent, or establish a recipient for a cross-project handoff. Default to Claude for a new agent; preserve the backend when restoring one.
+metadata:
+  tags: "erect-agent-stack, skill, agents, Herdr, Codex, Claude, launch, resume, delegation"
 ---
 
 # Erect agent stack

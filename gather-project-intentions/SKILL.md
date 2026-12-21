@@ -1,6 +1,8 @@
 ---
 name: gather-project-intentions
 description: Establish or clarify project purpose when starting project work without INTENT.md, migrating PROJECT_OVERVIEW.md, resolving unclear or conflicting goals, or documenting a substantial new development direction. Preserve known intent, interview the owner only for material gaps, and keep terminology and execution plans separate.
+metadata:
+  tags: "gather-project-intentions, skill, intent, requirements, project, scope, onboarding"
 ---
 
 # Gather project intentions

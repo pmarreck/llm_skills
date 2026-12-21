@@ -1,6 +1,8 @@
 ---
 name: writing-webassembly-text
 description: Use when hand-writing WebAssembly text (WAT, .wat files) or WAST test scripts directly, with a text-to-binary converter as the only build step. Covers WebAssembly 3.0 GC (struct, array, i31ref, casts), SIMD (v128, relaxed SIMD), wasm32 versus wasm64 (memory64), multiple memories, tail calls, exceptions, threads (shared memory, atomics, wait/notify), WASI preview 1 from bare WAT, linear-memory arenas and allocators, linked lists, red-black trees, hash tables, sorting, UTF-8 and UTF-16 processing, exact integer math (rationals, fixed-point decimals, rounding modes, 128-bit arithmetic), transcendentals, arm64 and amd64 lowering, and portability across wasmtime, V8 (Node, Chrome) and Safari. For compiling Rust or C to Wasm, WASI capabilities or embedding a runtime, use writing-webassembly.
+metadata:
+  tags: "writing-webassembly-text, skill, WebAssembly, WASM, WAT, WAST, SIMD, threads, memory"
 ---
 
 # Writing WebAssembly text
@@ -15,7 +17,7 @@ Node 24.22 (V8 13.6), binaryen 133 and wabt 1.0.41 from nixpkgs. Every
 `scripts/check-examples`, which this repository's CI runs.
 
 Review after: **2027-02-28**. Engine support moves monthly; re-verify the
-[platform table](references/platforms.md#feature-support) and update both dates.
+[platform table](references/platforms.frontmatter.md#feature-support) and update both dates.
 
 ## Work in this order
 
@@ -23,7 +25,7 @@ Review after: **2027-02-28**. Engine support moves monthly; re-verify the
    (2025) added GC, memory64, multiple memories, tail calls, exceptions,
    relaxed SIMD and typed function references, but engines differ: stable
    Safari has no memory64 and V8 rejects wide arithmetic. Use only what every
-   target runs. See [platforms](references/platforms.md).
+   target runs. See [platforms](references/platforms.frontmatter.md).
 2. **Write the layout and the intent before the code.** Put a memory map
    comment at the top (which byte ranges hold what) and declare types, then
    functions, each with a comment saying what it is for. Most bugs in
@@ -32,19 +34,19 @@ Review after: **2027-02-28**. Engine support moves monthly; re-verify the
 3. **Convert and validate with the targets' features**:
    `wasm-tools parse m.wat -o m.wasm` and `wasm-tools validate -f FEATURES m.wat`.
    The default feature set is everything at phase 4 or later, which is broader
-   than any browser. See [testing and tooling](references/testing-and-tooling.md).
+   than any browser. See [testing and tooling](references/testing-and-tooling.frontmatter.md).
 4. **Test behavior with WAST in every engine you can run.** Load the unchanged
    module, then assert on its exports: `wasmtime wast` and
    [`scripts/run-wast-node.mjs`](scripts/run-wast-node.mjs) (V8). Compute
    expected values with an independent oracle, never by hand. Threaded code
    too: WAST `(thread ...)` and `(wait ...)` blocks run on real threads in both
-   runners ([testing threaded code](references/threads.md#testing-threaded-code)).
+   runners ([testing threaded code](references/threads.frontmatter.md#testing-threaded-code)).
 5. **Measure before optimizing, on realistic input, in each engine.**
    [`scripts/bench-wat`](scripts/bench-wat) times a module under a probe. Then
    inspect the machine code for both arm64 and amd64 lowering, and guard each
    fast path with a fuel budget test so it cannot silently stop firing. See
-   [performance](references/performance.md) and
-   [cost budgets](references/testing-and-tooling.md#cost-budgets-with-fuel).
+   [performance](references/performance.frontmatter.md) and
+   [cost budgets](references/testing-and-tooling.frontmatter.md#cost-budgets-with-fuel).
 
 ## What goes wrong
 
@@ -59,7 +61,7 @@ syntax were rarely the problem. The failures were elsewhere:
   The references below state the forms; the commands here are verified.
 - **Performance.** Correct code was 2 to 5 times slower than measured
   alternatives, and one textbook technique was *slower* until restructured.
-  See [performance](references/performance.md).
+  See [performance](references/performance.frontmatter.md).
 - **The test harness.** The author of this skill made four mistakes in test
   scaffolding, all caught by validation or by an independent oracle: a probe
   whose data a previous step overwrote, a negative base address with an
@@ -83,25 +85,25 @@ to the details.
 
 | Pitfall | Rule |
 |---|---|
-| Operand order | Operands pop in push order: `(i32.sub a b)` is a - b. Swapping noncommutative operands validates and runs. [text format](references/text-format.md#operand-order-and-folding) |
-| Folding plus stack values | An instruction that takes an operand from the stack takes whatever its folded siblings pushed last: `(i64.add (local.get $s) (struct.get $t 0))` makes struct.get pop `$s`. Consume the stack value first. [text format](references/text-format.md#operand-order-and-folding) |
-| Addresses | Effective address = unsigned base + `offset=`, with no wraparound: a negative base traps even when base + offset is in range. The memory index precedes `offset=`/`align=`. [text format](references/text-format.md#memory-access) |
-| Shift counts | Taken modulo the width: `(i64.shl x (i64.const 64))` is x, not 0. [numerics](references/numerics.md#integer-semantics) |
-| Integer traps | `div_s`/`div_u`/`rem_*` trap on zero; `div_s` traps on INT_MIN / -1; `rem_s` does not. [numerics](references/numerics.md#integer-semantics) |
-| Type-use names | Parameter names in `(type $t (func (param $x i32)))` do not name a function's parameters; restate them in each `(func (type $t) (param $x i32) ...)`. [text format](references/text-format.md#functions-and-types) |
-| Final types | A bare `(type $t (struct ...))` is final; write `(sub ...)` to allow subtypes. Self-reference needs no `rec`; mutual recursion does. [GC](references/gc-and-references.md#types) |
-| `ref.func` | A function referenced by `ref.func` in code must be declared in an element segment (`(elem declare func $f)`), a table initializer or an export. [GC](references/gc-and-references.md#function-references) |
-| i31ref | Keeps 31 bits: `i31.get_s` sign-extends bit 30, and bit 31 is lost. [GC](references/gc-and-references.md#i31ref) |
-| Tail calls and handlers | A `return_call` inside `try_table` discards the frame and its handler; the exception escapes. [GC](references/gc-and-references.md#exceptions) |
-| Recursion depth | Engines allow roughly 20,000 to 150,000 frames, fewer in baseline tiers. Recurse only to a depth bounded by log(n). [platforms](references/platforms.md#limits) |
-| SIMD overflow | Narrow lane accumulators wrap silently; `i32x4.dot_i16x8_s` wraps at (-32768)^2 * 2. Flush or widen on a schedule. [SIMD](references/simd.md#accumulators-and-overflow) |
-| Memory growth | `memory.size` * 65536 wraps to 0 in i32 at 4 GiB; `memory.grow` returns -1 on failure; memory never shrinks. [memory](references/memory-and-data-structures.md#linear-memory) |
-| Threads and data segments | Each thread instantiates the module, and every instantiation re-applies active data segments over live shared memory. Keep mutable shared state in zeroed memory; copy constant tables once behind an atomic flag. [threads](references/threads.md#the-model) |
-| Atomics | Must be naturally aligned or they trap; all are sequentially consistent; every `wait` belongs in a loop that rechecks its condition; a browser's main thread may not `wait`. [threads](references/threads.md#instructions) |
-| Floats | NaN payload and sign bits, and relaxed-SIMD results, differ across engines and CPUs; core Wasm has no FMA. [numerics](references/numerics.md#floating-point) |
-| JavaScript boundary | i64 crosses as BigInt; v128 cannot cross at all; multiple results arrive as an array. [platforms](references/platforms.md#the-javascript-boundary) |
-| Dead fast paths | A vector test that never succeeds still gives correct results, so functional tests pass. Assert the cost with a fuel budget. [testing](references/testing-and-tooling.md#cost-budgets-with-fuel) |
-| `wasmtime wast` gaps | `wasmtime wast` does not fail when a bare `(invoke ...)` traps, and ignores `-W max-memory-size` and other store limits. Write setup calls as `assert_return`, and also run the Node runner. [testing](references/testing-and-tooling.md#wast) |
+| Operand order | Operands pop in push order: `(i32.sub a b)` is a - b. Swapping noncommutative operands validates and runs. [text format](references/text-format.frontmatter.md#operand-order-and-folding) |
+| Folding plus stack values | An instruction that takes an operand from the stack takes whatever its folded siblings pushed last: `(i64.add (local.get $s) (struct.get $t 0))` makes struct.get pop `$s`. Consume the stack value first. [text format](references/text-format.frontmatter.md#operand-order-and-folding) |
+| Addresses | Effective address = unsigned base + `offset=`, with no wraparound: a negative base traps even when base + offset is in range. The memory index precedes `offset=`/`align=`. [text format](references/text-format.frontmatter.md#memory-access) |
+| Shift counts | Taken modulo the width: `(i64.shl x (i64.const 64))` is x, not 0. [numerics](references/numerics.frontmatter.md#integer-semantics) |
+| Integer traps | `div_s`/`div_u`/`rem_*` trap on zero; `div_s` traps on INT_MIN / -1; `rem_s` does not. [numerics](references/numerics.frontmatter.md#integer-semantics) |
+| Type-use names | Parameter names in `(type $t (func (param $x i32)))` do not name a function's parameters; restate them in each `(func (type $t) (param $x i32) ...)`. [text format](references/text-format.frontmatter.md#functions-and-types) |
+| Final types | A bare `(type $t (struct ...))` is final; write `(sub ...)` to allow subtypes. Self-reference needs no `rec`; mutual recursion does. [GC](references/gc-and-references.frontmatter.md#types) |
+| `ref.func` | A function referenced by `ref.func` in code must be declared in an element segment (`(elem declare func $f)`), a table initializer or an export. [GC](references/gc-and-references.frontmatter.md#function-references) |
+| i31ref | Keeps 31 bits: `i31.get_s` sign-extends bit 30, and bit 31 is lost. [GC](references/gc-and-references.frontmatter.md#i31ref) |
+| Tail calls and handlers | A `return_call` inside `try_table` discards the frame and its handler; the exception escapes. [GC](references/gc-and-references.frontmatter.md#exceptions) |
+| Recursion depth | Engines allow roughly 20,000 to 150,000 frames, fewer in baseline tiers. Recurse only to a depth bounded by log(n). [platforms](references/platforms.frontmatter.md#limits) |
+| SIMD overflow | Narrow lane accumulators wrap silently; `i32x4.dot_i16x8_s` wraps at (-32768)^2 * 2. Flush or widen on a schedule. [SIMD](references/simd.frontmatter.md#accumulators-and-overflow) |
+| Memory growth | `memory.size` * 65536 wraps to 0 in i32 at 4 GiB; `memory.grow` returns -1 on failure; memory never shrinks. [memory](references/memory-and-data-structures.frontmatter.md#linear-memory) |
+| Threads and data segments | Each thread instantiates the module, and every instantiation re-applies active data segments over live shared memory. Keep mutable shared state in zeroed memory; copy constant tables once behind an atomic flag. [threads](references/threads.frontmatter.md#the-model) |
+| Atomics | Must be naturally aligned or they trap; all are sequentially consistent; every `wait` belongs in a loop that rechecks its condition; a browser's main thread may not `wait`. [threads](references/threads.frontmatter.md#instructions) |
+| Floats | NaN payload and sign bits, and relaxed-SIMD results, differ across engines and CPUs; core Wasm has no FMA. [numerics](references/numerics.frontmatter.md#floating-point) |
+| JavaScript boundary | i64 crosses as BigInt; v128 cannot cross at all; multiple results arrive as an array. [platforms](references/platforms.frontmatter.md#the-javascript-boundary) |
+| Dead fast paths | A vector test that never succeeds still gives correct results, so functional tests pass. Assert the cost with a fuel budget. [testing](references/testing-and-tooling.frontmatter.md#cost-budgets-with-fuel) |
+| `wasmtime wast` gaps | `wasmtime wast` does not fail when a bare `(invoke ...)` traps, and ignores `-W max-memory-size` and other store limits. Write setup calls as `assert_return`, and also run the Node runner. [testing](references/testing-and-tooling.frontmatter.md#wast) |
 
 ## Comment the intent
 
@@ -140,18 +142,18 @@ Read only what the task needs.
 
 | Task | Read |
 |---|---|
-| Syntax: module fields, folding, blocks and branches, literals, memory access, data segments, names | [text-format.md](references/text-format.md) |
-| GC structs and arrays, casts, i31ref, function references, tail calls, exceptions | [gc-and-references.md](references/gc-and-references.md) |
-| v128 lanes, shuffles, branchless Boolean reductions, block searches, accumulators, relaxed SIMD, SWAR | [simd.md](references/simd.md) |
-| Integer semantics, 128-bit math, rationals, fixed point, rounding modes, floats, transcendentals, integer-only math | [numerics.md](references/numerics.md) |
+| Syntax: module fields, folding, blocks and branches, literals, memory access, data segments, names | [text-format.md](references/text-format.frontmatter.md) |
+| GC structs and arrays, casts, i31ref, function references, tail calls, exceptions | [gc-and-references.md](references/gc-and-references.frontmatter.md) |
+| v128 lanes, shuffles, branchless Boolean reductions, block searches, accumulators, relaxed SIMD, SWAR | [simd.md](references/simd.frontmatter.md) |
+| Integer semantics, 128-bit math, rationals, fixed point, rounding modes, floats, transcendentals, integer-only math | [numerics.md](references/numerics.frontmatter.md) |
 | Reproducible floating-point simulation, CoreMath kernels, Worth register frames and call overhead | [optimizing-wasm-floating-point](../optimizing-wasm-floating-point/SKILL.md) |
 | Sky and ocean rendering, shared wave sampling, hull response and wakes | [simulating-world-environments](../simulating-world-environments/SKILL.md) |
-| UTF-8 validation, UTF-16, ASCII fast paths, scanning, hex and base64, number formatting | [text-and-binary.md](references/text-and-binary.md) |
-| Memory layout, arenas, allocators, linked lists, trees, hash tables, sorting | [memory-and-data-structures.md](references/memory-and-data-structures.md) |
-| Shared memory, atomics, wait/notify, mutexes and barriers, hosts for threads, testing threaded code | [threads.md](references/threads.md) |
-| Standards, engine support, wasm32 versus wasm64, WASI, limits, the JavaScript boundary | [platforms.md](references/platforms.md) |
-| Engine tiers, measured results, arm64 and amd64 lowering, reading machine code | [performance.md](references/performance.md) |
-| Converters, validation, WAST patterns, the Node runner, fuzzing, debugging, profiling | [testing-and-tooling.md](references/testing-and-tooling.md) |
+| UTF-8 validation, UTF-16, ASCII fast paths, scanning, hex and base64, number formatting | [text-and-binary.md](references/text-and-binary.frontmatter.md) |
+| Memory layout, arenas, allocators, linked lists, trees, hash tables, sorting | [memory-and-data-structures.md](references/memory-and-data-structures.frontmatter.md) |
+| Shared memory, atomics, wait/notify, mutexes and barriers, hosts for threads, testing threaded code | [threads.md](references/threads.frontmatter.md) |
+| Standards, engine support, wasm32 versus wasm64, WASI, limits, the JavaScript boundary | [platforms.md](references/platforms.frontmatter.md) |
+| Engine tiers, measured results, arm64 and amd64 lowering, reading machine code | [performance.md](references/performance.frontmatter.md) |
+| Converters, validation, WAST patterns, the Node runner, fuzzing, debugging, profiling | [testing-and-tooling.md](references/testing-and-tooling.frontmatter.md) |
 
 ## Examples
 
@@ -175,7 +177,7 @@ Each module is tested by the files in `examples/tests/NAME/`.
 | [threads.wat](examples/threads.wat) | Shared memory imported by one instance per thread: atomic counter, three-state futex mutex, generation barrier, atomic accumulation, ids that survive late-joining threads; tested on real threads in both engines |
 
 [`examples/bench/`](examples/bench/) holds the probes behind the measurements
-in [performance](references/performance.md).
+in [performance](references/performance.frontmatter.md).
 
 ## Commands
 

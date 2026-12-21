@@ -32,9 +32,9 @@ local function shell_quote(s)
 end
 
 local references = {
-	"references/wasi.md",
-	"references/wat-and-testing.md",
-	"references/embedding.md",
+	"references/wasi.frontmatter.md",
+	"references/wat-and-testing.frontmatter.md",
+	"references/embedding.frontmatter.md",
 }
 local required = {
 	"SKILL.md",

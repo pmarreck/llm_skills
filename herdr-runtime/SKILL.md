@@ -1,6 +1,8 @@
 ---
 name: herdr-runtime
 description: Use Herdr App and herdr-core (hc) to inspect or coordinate terminals, agents, panes, layouts, and notifications. Use when working with the desktop or mobile app, headless hc, or an explicitly requested legacy TUI session.
+metadata:
+  tags: "herdr-runtime, skill, Herdr, hc, terminals, links, notifications, clipboard"
 ---
 
 # Herdr runtime

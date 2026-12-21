@@ -1,6 +1,8 @@
 ---
 name: universal-app-frontend
 description: Maintain existing native desktop GPUI integrations on Linux, macOS and Windows. Covers compatible crates and platform qualification. Use writing-frontend for all frontend work, including conversion of existing webpages to Elm.
+metadata:
+  tags: "universal-app-frontend, skill, frontend, desktop, GUI, applications, cross-platform, architecture, settings"
 ---
 
 # Universal application frontend
@@ -33,7 +35,7 @@ Keep separate save paths so a window move cannot rewrite synced preferences.
 
    `use gpui::...` is correct with this alias. The snippet is incomplete without
    the matching component/assets and target configuration. See the dated
-   [reference application evidence](references/application-pattern.md).
+   [reference application evidence](references/application-pattern.frontmatter.md).
 3. Preserve one compatible GPUI type family across app, components, platform,
    assets, macros and tests. A registry package, Git package, patched package or
    different revision may have distinct type identity despite similar names.

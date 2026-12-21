@@ -30,9 +30,9 @@ end
 local required = {
 	"SKILL.md",
 	"agents/openai.yaml",
-	"references/api.md",
-	"references/build.md",
-	"references/games.md",
+	"references/api.frontmatter.md",
+	"references/build.frontmatter.md",
+	"references/games.frontmatter.md",
 	"examples/checks.nix",
 	"examples/game-shell/app.roc",
 	"examples/game-shell/index.html",
@@ -50,7 +50,7 @@ check(description ~= nil and #description <= 1024,
 	"frontmatter description exists and fits 1024 characters",
 	description and tostring(#description) or "missing")
 
-local docs = { "SKILL.md", "references/api.md", "references/build.md", "references/games.md" }
+local docs = { "SKILL.md", "references/api.frontmatter.md", "references/build.frontmatter.md", "references/games.frontmatter.md" }
 for _, rel in ipairs(docs) do
 	local text = read(skill .. "/" .. rel) or ""
 	local base = skill .. "/" .. (rel:match("^(.*)/[^/]+$") or ".")
@@ -73,7 +73,7 @@ check(flake:find("./writing-roc-joy/examples/checks.nix", 1, true) ~= nil,
 -- build against, and build.md documents the hashes the check pins.
 local checks_nix = read(skill .. "/examples/checks.nix") or ""
 local app = read(skill .. "/examples/game-shell/app.roc") or ""
-local build_md = read(skill .. "/references/build.md") or ""
+local build_md = read(skill .. "/references/build.frontmatter.md") or ""
 for _, url in ipairs({
 	"https://github.com/niclas-ahden/joy/releases/download/0.35.0/FtRCTy7CSPSdS2vLzGJPwYfcGurQfoaADXPNT8aJBBCr.tar.zst",
 	"https://github.com/niclas-ahden/joy-html/releases/download/0.18.0/6XAQypURmG12GNMHHZmjcXVGtctYy52mmPZoaUMWejRK.tar.zst",

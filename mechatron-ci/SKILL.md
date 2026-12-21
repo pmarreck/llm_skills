@@ -1,6 +1,8 @@
 ---
 name: mechatron-ci
 description: Configure or audit a local project for Peter's Thelio-hosted Mechatron Prime Nix CI, including the exact-commit target manifest, GitHub webhook provisioning, dynamic README badge, and live verification. Use when asked to add Mechatron Prime CI, configure the Thelio runner, add or repair its badge, or bring a pmarreck repository onto local CI.
+metadata:
+  tags: "mechatron-ci, skill, Mechatron, CI, builds, Nix, runners, verification"
 ---
 
 # Mechatron Prime CI
@@ -17,7 +19,7 @@ The **30-minute execution timeout** is the final wall-clock backstop for
 hung or effectively hung jobs. Report an expired job as incomplete. For
 work budgets and performance comparisons use scoped CPU time or retired
 instructions grouped by executor architecture and CPU model. See
-[counter selection](../performance-profiling/references/time-and-complexity.md#choosing-a-counter).
+[counter selection](../performance-profiling/references/time-and-complexity.frontmatter.md#choosing-a-counter).
 A longer run requires explicit permission from the **mechatron-prime agent**
 before starting or extending it. Give that agent the project, exact job/commit,
 requested bound and reason; record the approved scope. Do not silently increase
@@ -32,7 +34,7 @@ timeout enforcement with the infrastructure owner before claiming they are live;
 this policy update is not evidence of service activation.
 
 Default to content addressing for deterministic stages that can spare
-downstream builds. Require the project's [early cutoff checks](../writing-nix/references/content-addressed-derivations.md#verify-early-cutoff)
+downstream builds. Require the project's [early cutoff checks](../writing-nix/references/content-addressed-derivations.frontmatter.md#verify-early-cutoff)
 and proof through the actual CI worker, remote builders and any required
 cache before switching the affected targets. Keep unverified routes opt-in.
 Preserve the full check matrix. Measure source-changing runs before counting

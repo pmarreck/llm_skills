@@ -1,6 +1,8 @@
 ---
 name: mfic
 description: Apply Mechanically-Falsifiable Independent Control and test-driven development when changing behavior, designing tests, reviewing evidence or deciding whether a gate should accept work.
+metadata:
+  tags: "mfic, skill, testing, TDD, controls, evidence, correctness, verification, performance"
 ---
 
 # MFIC | Mechanically-Falsifiable Independent Control
@@ -18,6 +20,6 @@ Before accepting a handoff, name the claim, scope and decision. What plausible w
 
 Record revision, inputs, expected and actual results, decision and limits. If both outcomes fit, report unknown. Reserve rejection of a claim for contrary evidence. Name the next decisive check.
 
-For [performance gates](../performance-profiling/references/time-and-complexity.md#declaring-cost-before-implementation), demonstrate rejection of both worse scaling and an extra pass with unchanged scaling.
+For [performance gates](../performance-profiling/references/time-and-complexity.frontmatter.md#declaring-cost-before-implementation), demonstrate rejection of both worse scaling and an extra pass with unchanged scaling.
 
 [Full guide and examples](https://gist.github.com/pmarreck/b30aa3ca69cb70a5526f8a63ab8c8d7e#file-mfic-md) for human readers or when an agent needs clarification. Use the concise guidance above by default.

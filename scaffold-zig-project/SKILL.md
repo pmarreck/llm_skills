@@ -1,6 +1,8 @@
 ---
 name: scaffold-zig-project
 description: Start a new Zig repository, library, codec, or CLI. Use with writing-zig for greenfield Zig work; this skill coordinates project intent, Nix-first build wiring, test entry points, repository conventions, and the initial plan.
+metadata:
+  tags: "scaffold-zig-project, skill, Zig, scaffold, Nix, project, setup, build"
 ---
 
 # Scaffold a Zig project

@@ -1,6 +1,8 @@
 ---
 name: no-ai-slop
 description: Edit drafts into sharper, more human writing while preserving the writer's personal voice, or detect AI-slop patterns without rewriting. Use when the user wants a draft clearer, more direct, more opinionated, or less AI-sounding, or asks whether writing reads as AI.
+metadata:
+  tags: "no-ai-slop, skill, prose, writing, editing, style, AI"
 ---
 
 # No AI slop
@@ -88,6 +90,6 @@ Often-empty phrases: it's worth noting, it's important to note, at the end of th
 1. Read the full draft before editing.
 2. Identify the core point and 3-5 voice signals to preserve, such as vocabulary, cadence, bluntness, humor, uncertainty, or digressions. Keep this note internal. If you cannot identify the core point, ask the user.
 3. For a detect request, return the findings report described in Two jobs and stop.
-4. For an edit, make the minimum effective changes, then check the edited draft against `eval.md` yourself.
+4. For an edit, make the minimum effective changes, then check the edited draft against `eval.frontmatter.md` yourself.
 5. If any check fails, fix the draft and run the checks again.
 6. Output the full edited draft and a short **What changed** section.

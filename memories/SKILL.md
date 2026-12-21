@@ -1,6 +1,8 @@
 ---
 name: memories
 description: Curate, retrieve, migrate, validate, consolidate, or promote durable shared and project memory lessons. Use whenever work involves a shared memory root, a project MEMORIES/ root, memory frontmatter, consolidation, cross-project lesson promotion, or metadata-only recall.
+metadata:
+  tags: "memories, skill, memory, search, retrieval, frontmatter, context, tags"
 ---
 
 # Memory stewardship

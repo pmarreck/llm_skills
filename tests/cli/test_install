@@ -89,7 +89,7 @@ else
 fi
 
 build_skill=cross-platform-project-build-arch
-for required in SKILL.md references/verification-and-migration.md; do
+for required in SKILL.md references/verification-and-migration.frontmatter.md; do
 	installed="$home/.agents/skills/$build_skill/$required"
 	if [ -f "$installed" ] && cmp -s "$ROOT/$build_skill/$required" "$installed"; then
 		pass "Codex zero-copy install exposes $build_skill/$required"
@@ -99,7 +99,7 @@ for required in SKILL.md references/verification-and-migration.md; do
 done
 
 review_skill=deep-code-review
-for required in SKILL.md references/review-lenses.md; do
+for required in SKILL.md references/review-lenses.frontmatter.md; do
 	installed="$home/.agents/skills/$review_skill/$required"
 	if [ -f "$installed" ] && cmp -s "$ROOT/$review_skill/$required" "$installed"; then
 		pass "Codex zero-copy install exposes $review_skill/$required"
@@ -109,7 +109,7 @@ for required in SKILL.md references/review-lenses.md; do
 done
 
 profiling_skill=performance-profiling
-for required in SKILL.md references/time-and-complexity.md references/memory.md references/history-and-acceptance.md references/language-adapters.md; do
+for required in SKILL.md references/time-and-complexity.frontmatter.md references/memory.frontmatter.md references/history-and-acceptance.frontmatter.md references/language-adapters.frontmatter.md; do
 	installed="$home/.agents/skills/$profiling_skill/$required"
 	if [ -f "$installed" ] && cmp -s "$ROOT/$profiling_skill/$required" "$installed"; then
 		pass "Codex zero-copy install exposes $profiling_skill/$required"

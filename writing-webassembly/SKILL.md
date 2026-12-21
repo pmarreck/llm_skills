@@ -1,6 +1,8 @@
 ---
 name: writing-webassembly
 description: Write, build, test, debug or review WebAssembly (Wasm, WASM), WASI programs, and WAT or WAST text. Covers WASI's capability model and its missing temp directory (Rust's std::env::temp_dir and tempfile::tempdir panic on WASI), WASI 0.1/0.2/0.3 and wasm32-wasip1/wasip2/wasip3 targets, running tests under Wasmtime, WAT operand order, WAST tests, embedding untrusted Wasm with fuel limits, and offline Nix builds. Use for .wat, .wast or .wasm files, wasm32 targets, WASI or component-model work, or a Wasm runtime host; not merely for serving an already-built .wasm file.
+metadata:
+  tags: "writing-webassembly, skill, WebAssembly, WASM, WASI, runtime, embedding, WAT"
 ---
 
 # Writing WebAssembly
@@ -10,7 +12,7 @@ Researched on **2026-11-27** with nixpkgs' wasmtime 50.0.1, wasm-tools
 wasmtime offline in this repository's CI.
 
 Review after: **2027-02-27**. WASI is under active development. Past that
-date, re-verify every fact marked *volatile* in [WASI](references/wasi.md)
+date, re-verify every fact marked *volatile* in [WASI](references/wasi.frontmatter.md)
 against its linked source before relying on it, in particular whether WASI
 has gained a temporary-directory facility, then update this date and the
 research date.
@@ -30,7 +32,7 @@ the binary format and what the guest can do:
 - **Which runtime and version?** Read the project's pins and run
   `wasmtime --version`. Runtime flags and proposal support change monthly.
 
-Read [WASI](references/wasi.md) for the version table, targets and runtime
+Read [WASI](references/wasi.frontmatter.md) for the version table, targets and runtime
 flags.
 
 ## WASI grants nothing by default
@@ -75,12 +77,12 @@ shows the panic and the fix side by side.
 - Test hand-written WAT with WAST scripts run by `wasmtime wast`, against the
   unchanged production module. Make test hosts validate the values they
   receive, and gate CI on the real host. See
-  [WAT and testing](references/wat-and-testing.md).
+  [WAT and testing](references/wat-and-testing.frontmatter.md).
 
 ## Compiled byte scans
 
 For Rust, C or Zig targeting Wasm, compare a short-circuiting loop with a
-[branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans).
+[branchless reduction](../performance-profiling/references/simd-and-vectorization.frontmatter.md#branchless-reductions-for-scans).
 Enabling SIMD permits vector instructions. Inspect the final module with
 `wasm2wat` for packed loads and combines in the actual loop. Several
 `i32.load8_u` operations can simply be scalar unrolling. Check the engine's
@@ -109,7 +111,7 @@ call a fuel or epoch budget sized per call rather than per request, and bound
 memory and stack. Treat a trap as an error the host reports. Keep guest
 `.wat`/`.wasm` files out of the host's Nix source closure so a guest edit does
 not rebuild the host. In browsers, recreate JavaScript views of linear memory
-after anything that can grow it. Read [embedding](references/embedding.md).
+after anything that can grow it. Read [embedding](references/embedding.frontmatter.md).
 
 ## Determinism
 
@@ -134,7 +136,7 @@ the bindings generators. Plain `pkgs.rustc` cannot build for WASI; use
 `pkgs.pkgsCross.wasi32.buildPackages.rustc` with
 `-C linker=${pkgs.lld}/bin/wasm-ld -C linker-flavor=wasm-ld`, as
 [default.nix](examples/default.nix) does, or add the target to an existing
-rust-overlay toolchain. See [WASI](references/wasi.md#toolchains-in-nixpkgs).
+rust-overlay toolchain. See [WASI](references/wasi.frontmatter.md#toolchains-in-nixpkgs).
 
 ## Worked examples
 

@@ -1,6 +1,8 @@
 ---
 name: hulk-bug-handoff
 description: Use when unrelated test failures or broken tools surface during another task, when Hulk delivers a bugfixN.diff, or when the pending-fix gate refuses a commit. Routes incidental bugs found outside your current work or an explicit Hulk assignment.
+metadata:
+  tags: "hulk-bug-handoff, skill, bugs, Hulk, triage, regression, handoff"
 ---
 
 # Handing bugs to Hulk

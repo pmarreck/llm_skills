@@ -18,7 +18,7 @@ fail() {
 
 for required in \
 	SKILL.md \
-	references/zig-0.16-to-0.17.md; do
+	references/zig-0.16-to-0.17.frontmatter.md; do
 	if [ ! -f "$skill_root/$required" ]; then
 		fail "writing-zig includes $required"
 	fi

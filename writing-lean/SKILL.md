@@ -1,6 +1,8 @@
 ---
 name: writing-lean
 description: Write, test, prove, review or debug Lean 4 programs, proofs and Lake packages. Covers pinning the toolchain, a proof workflow for agents without an editor, Lean traps and recent breaking changes, axiom and trust audits, offline Nix builds including Mathlib, and proving code written in other languages (Aeneas for Rust, Lean specifications with differential testing). Use for Lean source, lakefile or lean-toolchain changes, theorem proving, refinement proofs or Lean version migrations; not merely for running an existing Lean executable.
+metadata:
+  tags: "writing-lean, skill, Lean, Lean4, proofs, verification, theorem proving, Nix"
 ---
 
 # Writing Lean
@@ -33,7 +35,7 @@ the compiler disagree, the compiler wins: read the
 [reference manual](https://lean-lang.org/doc/reference/latest/) and the
 [release notes](https://lean-lang.org/doc/reference/latest/releases/) for
 every version between what you remember and the pin. Read
-[traps and changes](references/traps-and-changes.md) before writing proofs.
+[traps and changes](references/traps-and-changes.frontmatter.md) before writing proofs.
 
 ## Separate four artifacts
 
@@ -63,7 +65,7 @@ against an unseen goal wastes most attempts. Work like this:
 2. Inspect the goal: through [lean-lsp-mcp](https://github.com/oOo0oOo/lean-lsp-mcp)
    if it is configured, through the JSON REPL, or with `lean --json` and a
    `trace_state` or failing `done` at the point of interest. See
-   [tooling](references/tooling-and-nix.md#see-the-goal-before-choosing-a-tactic).
+   [tooling](references/tooling-and-nix.frontmatter.md#see-the-goal-before-choosing-a-tactic).
 3. Never invent a lemma name. Invented names are the most common failure in
    published evaluations of LLM-written Lean. `#check` a name before using it,
    and let `exact?`, `simp?` and `rw?` find candidates. Commit the term they
@@ -84,7 +86,7 @@ termination and imperative loops.
 ## Traps that compile
 
 These elaborate and run, then mislead. The full table, with fixes, is in
-[traps and changes](references/traps-and-changes.md).
+[traps and changes](references/traps-and-changes.frontmatter.md).
 
 - `Nat` subtraction truncates (`3 - 5 = 0`); `n / 0 = 0`; `UInt8` and other
   fixed-width types wrap around.
@@ -180,7 +182,7 @@ external differential and mutation controls
 
 Lake cannot fetch dependencies in the sandbox, and Mathlib's
 `lake exe cache get` needs network. Read
-[tooling and Nix](references/tooling-and-nix.md#nix-builds) for
+[tooling and Nix](references/tooling-and-nix.frontmatter.md#nix-builds) for
 `buildLakePackage`, lean4-nix and the fleet's fixed-output Mathlib pattern.
 Use `lake shake` only as a dependency diagnostic, not as proof. Run the shipped
 executable as an installed-package smoke test so an elaborated but unshipped
@@ -194,7 +196,7 @@ specify in Lean and differentially test the implementation (the AWS Cedar
 pattern), or implement in Lean and compile it. No mature translator exists for
 C++, Go, Python or WebAssembly. An LLM's rewrite of code into Lean proves
 things about the rewrite, not the original. Read
-[cross-language](references/cross-language.md) before promising a proof about
+[cross-language](references/cross-language.frontmatter.md) before promising a proof about
 non-Lean code.
 
 ## Worked examples

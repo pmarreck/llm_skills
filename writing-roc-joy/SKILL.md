@@ -1,6 +1,8 @@
 ---
 name: writing-roc-joy
 description: Build, test or review web apps on Joy, the Roc framework that runs the Elm architecture (init, update, view, subscriptions) in a WebAssembly module with a JavaScript runtime. Covers the pinned Joy and Roc versions, effects and subscriptions, custom JavaScript effects and the Wire format, offline Nix builds, mounting, and how to structure games and deterministic simulations around Joy's pure entry points. Use with writing-roc for any Joy app, platform package or custom effect.
+metadata:
+  tags: "writing-roc-joy, skill, Roc, Joy, frontend, web, WASM, games"
 ---
 
 # Writing Roc + Joy
@@ -47,7 +49,7 @@ subscriptions : Model -> List(Sub(Msg))
 All four are pure. Effects are data the runtime performs after `update`
 returns; results come back later as messages. Subscriptions are a list Joy
 diffs after each update, starting new entries and stopping dropped ones by
-their id and arguments. Read [references/api.md](references/api.md) for the
+their id and arguments. Read [references/api.frontmatter.md](references/api.frontmatter.md) for the
 modules, events, custom JavaScript effects and the Wire format.
 
 Hosted platform functions are always effectful in Roc, and Joy's entry points
@@ -55,11 +57,11 @@ are pure, so app code cannot call into the host or another wasm module
 synchronously. Joy also instantiates the app with a fixed import object, so
 extra wasm imports cannot be bound. Code that needs a synchronous external
 library during an update belongs in a separate wasm module; see
-[references/games.md](references/games.md).
+[references/games.frontmatter.md](references/games.frontmatter.md).
 
 ## Build, test and serve
 
-Read [references/build.md](references/build.md). In short: the platform bundle
+Read [references/build.frontmatter.md](references/build.frontmatter.md). In short: the platform bundle
 contains Joy's prebuilt `targets/wasm32/host.wasm` and its JavaScript runtime
 under `www/`, so a sandboxed `nix build` can fetch both bundles by hash,
 point the app and platform headers at the unpacked copies and run
@@ -73,4 +75,4 @@ those in custom JavaScript effects and subscriptions: a frame subscription
 emits how many fixed steps are due, `update` runs pure Roc steps, and a draw
 effect sends the state to a Canvas. Simulations that need correctly rounded
 math from another wasm module run in their own Roc module on a small custom
-platform. See [references/games.md](references/games.md).
+platform. See [references/games.frontmatter.md](references/games.frontmatter.md).

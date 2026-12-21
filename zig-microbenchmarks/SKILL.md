@@ -1,15 +1,17 @@
 ---
 name: zig-microbenchmarks
 description: Compatibility entry point for Zig benchmark requests; routes to the shared performance-profiling contract and Zig adapter guidance.
+metadata:
+  tags: "zig-microbenchmarks, skill, Zig, benchmarking, microbenchmarks, timing, performance, profiling"
 ---
 
 # Zig benchmarks
 
 Read [performance-profiling](../performance-profiling/SKILL.md), then its
-[language adapters](../performance-profiling/references/language-adapters.md).
+[language adapters](../performance-profiling/references/language-adapters.frontmatter.md).
 That skill owns measurement, history, retries and acceptance across languages.
 
-For byte scans, use the [branchless reduction comparison](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans).
+For byte scans, use the [branchless reduction comparison](../performance-profiling/references/simd-and-vectorization.frontmatter.md#branchless-reductions-for-scans).
 Vary the first failing position and buffer reuse alongside length. Compare
 CPU work per request so an early rejection gets credit for the work it saves.
 

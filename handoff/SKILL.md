@@ -1,6 +1,8 @@
 ---
 name: handoff
 description: Condense the current state of development affairs into a handoff document for another agent to pick up, and give that agent a sense of purpose and intent.
+metadata:
+  tags: "handoff, skill, continuity, agents, resume, context, handover"
 ---
 
 # handoff — write a session handoff document for the next agent

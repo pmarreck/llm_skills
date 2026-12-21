@@ -45,12 +45,12 @@ assert_contains() {
 for required in \
 	SKILL.md \
 	agents/openai.yaml \
-	references/sources-and-flakes.md \
-	references/derivations-and-packaging.md \
-	references/ecosystem-and-community.md \
-	references/diagnostics-and-activation.md \
-	references/dependency-portability.md \
-	references/consuming-build-outputs.md \
+	references/sources-and-flakes.frontmatter.md \
+	references/derivations-and-packaging.frontmatter.md \
+	references/ecosystem-and-community.frontmatter.md \
+	references/diagnostics-and-activation.frontmatter.md \
+	references/dependency-portability.frontmatter.md \
+	references/consuming-build-outputs.frontmatter.md \
 	scripts/check-flake-inputs; do
 	if [ ! -f "$skill_root/$required" ]; then
 		fail "writing-nix includes $required"
@@ -125,10 +125,10 @@ assert_equal 'a non-repository root is rejected' '2' "$rc"
 assert_contains 'non-repository diagnostic names the contract' "$err" 'not inside a Git worktree'
 
 for reference in \
-	references/sources-and-flakes.md \
-	references/derivations-and-packaging.md \
-	references/ecosystem-and-community.md \
-	references/diagnostics-and-activation.md; do
+	references/sources-and-flakes.frontmatter.md \
+	references/derivations-and-packaging.frontmatter.md \
+	references/ecosystem-and-community.frontmatter.md \
+	references/diagnostics-and-activation.frontmatter.md; do
 	if ! rg -F -q -- "$reference" "$skill_root/SKILL.md"; then
 		fail "SKILL.md routes readers to $reference"
 	fi
@@ -138,7 +138,7 @@ if ! rg -q 'https://(nix\.dev|nixos\.org)' "$skill_root"/references; then
 	fail 'references attribute guidance to primary Nix documentation'
 fi
 
-community_reference="$skill_root/references/ecosystem-and-community.md"
+community_reference="$skill_root/references/ecosystem-and-community.frontmatter.md"
 if ! rg -F -q -- '# Ecosystem lore and community context' "$community_reference"; then
 	fail 'human history, debates, and forks are identified as ecosystem lore'
 fi
@@ -154,9 +154,9 @@ done
 # Build products are consumed in place through retained out-links. The copy
 # guard override is confined to release delivery; no reference may present it
 # as a routine way to export an output.
-outputs_reference="$skill_root/references/consuming-build-outputs.md"
-portability_reference="$skill_root/references/dependency-portability.md"
-if ! rg -F -q -- 'consuming-build-outputs.md' "$skill_root/SKILL.md"; then
+outputs_reference="$skill_root/references/consuming-build-outputs.frontmatter.md"
+portability_reference="$skill_root/references/dependency-portability.frontmatter.md"
+if ! rg -F -q -- 'consuming-build-outputs.frontmatter.md' "$skill_root/SKILL.md"; then
 	fail 'SKILL.md routes to the build-output consumption reference'
 fi
 for marker in \
@@ -177,7 +177,7 @@ done
 if rg -F -q -- 'ALLOW_NIX_STORE_COPY' "$portability_reference"; then
 	fail 'dependency portability no longer offers the copy override for exports'
 fi
-if ! rg -F -q -- 'consuming-build-outputs.md' "$portability_reference"; then
+if ! rg -F -q -- 'consuming-build-outputs.frontmatter.md' "$portability_reference"; then
 	fail 'dependency portability points to the build-output reference'
 fi
 
@@ -187,7 +187,7 @@ fi
 
 # A path: flake reference copies ignored files, secrets included, into the
 # world-readable store; the sources reference must say so.
-sources_reference="$skill_root/references/sources-and-flakes.md"
+sources_reference="$skill_root/references/sources-and-flakes.frontmatter.md"
 if ! rg -q -i 'world-readable' "$sources_reference" || ! rg -q -i 'secret|credential' "$sources_reference"; then
 	fail 'sources reference warns that path: copies ignored secrets into the world-readable store'
 fi

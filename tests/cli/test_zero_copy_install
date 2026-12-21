@@ -82,7 +82,7 @@ else
 	fail 'shared skills resolve through the one repository link'
 fi
 
-for resource in SKILL.md references/syntax.md references/modules.md agents/openai.yaml examples/main.roc examples/Label.roc; do
+for resource in SKILL.md references/syntax.frontmatter.md references/modules.frontmatter.md agents/openai.yaml examples/main.roc examples/Label.roc; do
 	if [ -f "$home/.agents/skills/writing-roc/$resource" ] &&
 		cmp -s "$home/.agents/skills/writing-roc/$resource" "$ROOT/writing-roc/$resource"; then
 		pass "Roc shared discovery preserves $resource"

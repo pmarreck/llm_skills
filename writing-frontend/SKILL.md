@@ -2,7 +2,7 @@
 name: writing-frontend
 description: Build, convert, test or review any user-facing frontend in Elm. Use for HTML, CSS, JS, JavaScript, TypeScript, websites, web apps, PWAs, interactive READMEs, GitHub Pages, responsive layouts, forms, UI components, browser WASM and Ghostty demos. Includes existing pages even when the requested change is small.
 metadata:
-  tags: "frontend, HTML, CSS, Elm, JS, JavaScript, TypeScript, UI, UX, web, PWA, WASM, Ghostty, responsive design, accessibility, GitHub Pages, README"
+  tags: "writing-frontend, skill, frontend, HTML, CSS, Elm, JS, JavaScript, TypeScript, UI, UX, web, PWA, WASM, Ghostty, responsive design, accessibility, GitHub Pages, README"
 ---
 
 # Writing frontends

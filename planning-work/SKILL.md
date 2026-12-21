@@ -1,6 +1,8 @@
 ---
 name: planning-work
 description: Use the plans CLI to record and rate ideas, decide which work merits a checkbox, and manage PLAN.md. Use for triage, editing, validation, migrations, handoffs and commits that touch PLAN.md.
+metadata:
+  tags: "planning-work, skill, planning, plans, PLAN.md, tasks, triage, tags, priorities, backlog"
 ---
 
 # Planning work

@@ -7,7 +7,7 @@
 ;; Memory is shared; globals, tables and locals belong to one instance, so they
 ;; are thread-local. Hosts: Node worker_threads, browser Web Workers (the page
 ;; must be cross-origin isolated), or wasmtime's embedding API; the wasmtime
-;; CLI cannot start threads. See references/threads.md.
+;; CLI cannot start threads. See references/threads.frontmatter.md.
 ;;
 ;; This module has no data segments, on purpose. An active data segment is
 ;; copied into memory at every instantiation, so a thread that instantiated

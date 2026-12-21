@@ -1,6 +1,8 @@
 ---
 name: writing-nix
 description: Use when authoring, reviewing, packaging, or debugging Nix expressions, flakes, derivations, NixOS or nix-darwin modules, Nixpkgs contributions, or Nix build/check failures. Do not invoke merely because an ordinary command happens to use the nix CLI.
+metadata:
+  tags: "writing-nix, skill, Nix, NixOS, build, packaging, flakes, dependencies, derivations, cross-platform"
 ---
 
 # Writing Nix
@@ -26,7 +28,7 @@ and revising existing ones. Start where a generator feeds expensive consumers.
 Give each consumer the generated tree and its other real inputs. Keep a direct
 compiler dependency when the consumer actually uses the compiler.
 
-Follow [Content-addressed derivations](references/content-addressed-derivations.md)
+Follow [Content-addressed derivations](references/content-addressed-derivations.frontmatter.md)
 to prove output parity, reuse and correct invalidation. Enable each proven
 stage by default once its evaluation, build and retrieval routes qualify.
 Until then, keep it opt-in and record the specific missing proof. Enabling
@@ -49,21 +51,21 @@ The checker reports state and never mutates the index. A Git-backed flake sees
 staged files and tracked files with unstaged edits. It does not see untracked
 files. This preflight is part of the build, not optional cleanup.
 
-Read [references/sources-and-flakes.md](references/sources-and-flakes.md) for
+Read [references/sources-and-flakes.frontmatter.md](references/sources-and-flakes.frontmatter.md) for
 source filtering, path inputs, flake outputs, or missing-source failures.
 
 ## Route by the work being done
 
-- Read [references/build-revisions.md](references/build-revisions.md) when
+- Read [references/build-revisions.frontmatter.md](references/build-revisions.frontmatter.md) when
   stamping `rN-abcdef` build revisions in packages, release receipts, CLI
   output or About boxes.
-- Read [references/dependency-portability.md](references/dependency-portability.md)
+- Read [references/dependency-portability.frontmatter.md](references/dependency-portability.frontmatter.md)
   before adding or repairing Rust/Zig dependencies, private-repository sources,
   workspace paths or Nix source staging. Server-local paths are not portable
   dependency pins; distinguish valid in-repository paths from undeclared
   sibling checkouts. Use staged-manifest checks plus a clean Nix build.
 - Read
-  [references/consuming-build-outputs.md](references/consuming-build-outputs.md)
+  [references/consuming-build-outputs.frontmatter.md](references/consuming-build-outputs.frontmatter.md)
   before a build, test, run or release script reads a build product, before
   publishing a command to `bin/<PF>/`, and whenever a step would copy from or
   search `/nix/store`. Also read its runtime-independence gate before shipping
@@ -74,15 +76,15 @@ source filtering, path inputs, flake outputs, or missing-source failures.
   through retained out-links; the copy guard override is for release
   delivery only.
 - Read
-  [references/derivations-and-packaging.md](references/derivations-and-packaging.md)
+  [references/derivations-and-packaging.frontmatter.md](references/derivations-and-packaging.frontmatter.md)
   for dependency roles, phases, hooks, overrides, cross compilation, and
   package-language dependency caches.
 - Read
-  [references/diagnostics-and-activation.md](references/diagnostics-and-activation.md)
+  [references/diagnostics-and-activation.frontmatter.md](references/diagnostics-and-activation.frontmatter.md)
   for build failures, fixed-output hashes, closure diagnosis, NixOS activation,
   garbage collection, or store inspection.
 - Read
-  [references/ecosystem-and-community.md](references/ecosystem-and-community.md)
+  [references/ecosystem-and-community.frontmatter.md](references/ecosystem-and-community.frontmatter.md)
   before contributing to Nixpkgs or Nix itself, choosing among upstream Nix,
   Lix, Determinate Nix, Snix, or Guix, or when ecosystem lore about governance,
   debates, and forks could affect the work.

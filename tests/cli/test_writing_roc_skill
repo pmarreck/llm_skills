@@ -30,9 +30,9 @@ end
 local required = {
 	"SKILL.md",
 	"agents/openai.yaml",
-	"references/syntax.md",
-	"references/modules.md",
-	"references/wasm-platforms.md",
+	"references/syntax.frontmatter.md",
+	"references/modules.frontmatter.md",
+	"references/wasm-platforms.frontmatter.md",
 	"examples/main.roc",
 	"examples/Label.roc",
 	"examples/checks.nix",
@@ -56,7 +56,7 @@ check(description ~= nil and #description <= 1024,
 	"frontmatter description exists and fits 1024 characters",
 	description and tostring(#description) or "missing")
 
-local docs = { "SKILL.md", "references/syntax.md", "references/modules.md", "references/wasm-platforms.md" }
+local docs = { "SKILL.md", "references/syntax.frontmatter.md", "references/modules.frontmatter.md", "references/wasm-platforms.frontmatter.md" }
 for _, rel in ipairs(docs) do
 	local text = read(skill .. "/" .. rel) or ""
 	local base = skill .. "/" .. (rel:match("^(.*)/[^/]+$") or ".")

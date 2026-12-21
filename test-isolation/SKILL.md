@@ -1,6 +1,8 @@
 ---
 name: test-isolation
 description: Design independently testable modules and fast, deterministic tests. Use for test-first development, injectable dependencies, fake clocks, filesystem or process adapter tests, and side-effect isolation. Performance timing belongs to performance-profiling.
+metadata:
+  tags: "test-isolation, skill, testing, tests, TDD, isolation, regression, fixtures, deterministic, CI"
 ---
 
 # Test side-effect isolation

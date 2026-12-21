@@ -1,6 +1,8 @@
 ---
 name: deep-code-review
 description: Review a codebase or substantial subsystem for correctness, security, testing and operational gaps. Use for a requested deep review, audit or milestone quality pass; ordinary small diff reviews do not require this workflow.
+metadata:
+  tags: "deep-code-review, skill, code review, review, security, correctness, architecture, testing"
 ---
 
 # Deep Code Review
@@ -37,7 +39,7 @@ verify each final finding against current source. If absent/stale, use bounded
 file and symbol searches. Do not initialize an index unasked. Dirtree or an
 existing code minimap can help orientation but is not a prerequisite.
 
-Read the applicable sections of [review lenses](references/review-lenses.md)
+Read the applicable sections of [review lenses](references/review-lenses.frontmatter.md)
 before the corresponding pass. The lenses cover functionality, behavioral test
 quality, retries/concurrency, complexity, ownership/FFI, security, errors,
 database access, packaging and maintainability. Skip irrelevant lenses explicitly;

@@ -1,6 +1,8 @@
 ---
 name: app-data-formats
 description: Choose, implement or review persistent CLI and GUI configuration, portable preferences, local state, structured logs and event streams. Covers JSON, JSONL, NDJSON and the narrow PrintableBinary pb-json profile for string values.
+metadata:
+  tags: "app-data-formats, skill, settings, preferences, config, XDG, state, JSON, JSONL, logging, printable-binary"
 ---
 
 # Application data formats
@@ -34,7 +36,7 @@ alone cannot make an incompatible change safe.
 Keep portable preferences in `~/.config/<appname>/prefs.json` and local
 state in `state.json` beside it. Sync preferences only. Portable ignore
 globs belong with preferences. Machine paths and session data stay local.
-Use [preferences and state](references/preferences-and-state.md) for XDG,
+Use [preferences and state](references/preferences-and-state.frontmatter.md) for XDG,
 credential handling, migration and verification.
 
 When supporting layered settings, resolve each key from built-in defaults,

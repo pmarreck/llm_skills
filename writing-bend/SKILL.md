@@ -1,6 +1,8 @@
 ---
 name: writing-bend
 description: Write, test, prove, package or review Bend 2 code using the project's actual compiler. Covers affine types, structural recursion, exact arithmetic, generated JavaScript and native embedding. Use for Bend source and runtime work, not merely invoking an existing Bend executable.
+metadata:
+  tags: "writing-bend, skill, Bend, HVM, functional, parallelism, proofs"
 ---
 
 # Writing Bend
@@ -26,15 +28,15 @@ required test matrix to get a port through.
 
 Route detail by the actual task:
 
-- [Language and exact arithmetic](references/language.md) for syntax, ownership,
+- [Language and exact arithmetic](references/language.frontmatter.md) for syntax, ownership,
   recursion, numeric domains, arrays and large lookup tables.
-- [Proofs and verification](references/proofs.md) for laws, the separate verdict
+- [Proofs and verification](references/proofs.frontmatter.md) for laws, the separate verdict
   kernel, mutation controls and the boundary of a correctness claim.
-- [Interop and packaging](references/interop.md) for pure effect programs,
+- [Interop and packaging](references/interop.frontmatter.md) for pure effect programs,
   generated-JS identity, native C embedding and Nix artifacts.
-- [Measured implementation lessons](references/measurements.md) when choosing
+- [Measured implementation lessons](references/measurements.frontmatter.md) when choosing
   an algorithm, interpreting performance or diagnosing statistical parity.
-- [Primary sources and version evidence](references/sources.md) when checking
+- [Primary sources and version evidence](references/sources.frontmatter.md) when checking
   upstream behavior or changing a compiler pin.
 
 ## Pure core and explicit foreign boundaries
@@ -49,7 +51,7 @@ not an independent Bend implementation.
 
 An intentional mixed-language application can instead use Zig hot kernels.
 Keep that boundary explicit and use the
-[hybrid workflow](references/measurements.md#a-bend-specification-with-zig-kernels)
+[hybrid workflow](references/measurements.frontmatter.md#a-bend-specification-with-zig-kernels)
 to distinguish Bend model proofs from evidence about the foreign implementation.
 
 Choose reusable data deliberately. `is Data` permits copying; `is Type` retains
@@ -75,7 +77,7 @@ The [examples](examples/Model.bend) include a pure limb model, separate
 [laws](examples/LAWS.bend), [proofs](examples/PROOF.bend), a
 [native I/O entrypoint](examples/main.bend) and an independent
 [JS consumer](examples/check-sdk.mjs). The reproduction commands and their
-measured verification scope are in [sources.md](references/sources.md#example-checks).
+measured verification scope are in [sources.md](references/sources.frontmatter.md#example-checks).
 
 ## Updating this skill
 

@@ -45,16 +45,16 @@ local function list(dir, pattern)
 end
 
 local references = {
-	"references/text-format.md",
-	"references/gc-and-references.md",
-	"references/simd.md",
-	"references/numerics.md",
-	"references/text-and-binary.md",
-	"references/memory-and-data-structures.md",
-	"references/platforms.md",
-	"references/performance.md",
-	"references/testing-and-tooling.md",
-	"references/threads.md",
+	"references/text-format.frontmatter.md",
+	"references/gc-and-references.frontmatter.md",
+	"references/simd.frontmatter.md",
+	"references/numerics.frontmatter.md",
+	"references/text-and-binary.frontmatter.md",
+	"references/memory-and-data-structures.frontmatter.md",
+	"references/platforms.frontmatter.md",
+	"references/performance.frontmatter.md",
+	"references/testing-and-tooling.frontmatter.md",
+	"references/threads.frontmatter.md",
 }
 local required = {
 	"SKILL.md",

@@ -66,11 +66,12 @@ Codex.
 
 ## How skills work
 
-Each skill is a single `SKILL.md` file under a named directory:
+Each skill has a real `SKILL.md` entry point under a named directory.
 
 ```
 i18n/
   SKILL.md            <- the skill content, with name + description frontmatter
+  SKILL.frontmatter.md -> SKILL.md
 ```
 
 When the agent's context matches the skill's `description` trigger
@@ -81,6 +82,38 @@ that turn or task.
 
 See Anthropic's [Skills documentation](https://docs.claude.com/en/docs/agents-and-tools/skills/overview)
 for the full mechanism.
+
+## Find guidance by tag
+
+With the [frontmatter CLI](https://github.com/pmarreck/dotfiles/blob/master/bin/frontmatter)
+and ripgrep installed, search this checkout or pass its directory explicitly.
+
+```sh
+frontmatter --search Elm --search WASM .
+frontmatter --json --search performance --search timing .
+```
+
+Repeat `--search` once per tag. Exact matches ignore ASCII case and one
+leading `#`. Results containing every tag come first. Partial matches follow
+by decreasing number of distinct matches, with ties sorted by path. Quote
+multiword tags. Search reads headers only. Native skill discovery still works
+without either tool.
+
+Keep the YAML `name` and `description` in a regular `SKILL.md`. Add
+`metadata.tags` as a quoted comma-separated string with the skill name,
+`skill`, relevant topics and common spellings. Create a relative alias with
+`ln -s SKILL.md SKILL.frontmatter.md` inside the skill directory.
+
+Give each companion document a `.frontmatter.md` filename. Use a short
+description specific to the document. Include the parent skill, `reference`
+and topic tags in its JSON header. Link to the canonical filename from the
+skill. An older `.md` path may remain as a relative link for existing callers.
+
+```markdown
+---json
+{"skill":"writing-elm","description":"JSON decoders and encoders","tags":["writing-elm","reference","Elm","JSON","decoders","encoders"]}
+---
+```
 
 ## Skills in this repo
 

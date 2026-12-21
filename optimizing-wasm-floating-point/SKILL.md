@@ -1,6 +1,8 @@
 ---
 name: optimizing-wasm-floating-point
 description: Evaluate or optimize floating-point work in WebAssembly, especially core_math_wasm (CORE-MATH), Worth direct programs, register frames and SIMD. Use for cross-engine replay drift, deterministic simulation and multiplayer, CPU-heavy 3D geometry, repeated trig, JS/Wasm call overhead, or deciding whether a math dependency pays for itself. For GPU-only shader work, profile the renderer separately.
+metadata:
+  tags: "optimizing-wasm-floating-point, skill, WASM, WebAssembly, floating-point, FMA, optimization, performance, Worth"
 ---
 
 # Optimize Wasm floating point
@@ -9,12 +11,12 @@ Researched on **2026-12-16** with CoreMath `ce39b04` and a production
 consumer pinned to `dfb11d6`.
 
 Review after: **2027-03-16**. Recheck the pinned export inventory, execution
-modes, rounding contract and [worked example](references/worth.md) before
+modes, rounding contract and [worked example](references/worth.frontmatter.md) before
 updating these dates.
 
 Start by identifying the decision. **Reproducibility** can justify a CPU
 cost. **Speed** needs a measured improvement in the caller. Report each
-separately. Read [the field results](references/evidence.md) when weighing
+separately. Read [the field results](references/evidence.frontmatter.md) when weighing
 the dependency or explaining an apparent speedup.
 
 ## Map the work
@@ -48,7 +50,7 @@ the dependency or explaining an apparent speedup.
 | Repeated geometry with persistent columns | `registerFrame`, uniforms for shared inputs, in-place outputs, automatic SIMD | Refilling everything each call or copying results back immediately |
 | Bounded loops or words outside direct lowering | Rebind a compiled batch template and release its handle when finished | Setup and tagged results dominating small jobs |
 
-Read [the executable pose check](references/worth.md) for the calling
+Read [the executable pose check](references/worth.frontmatter.md) for the calling
 conventions, lane tails, conditional stores and ordered reductions. Compile
 once per bounded program shape per execution context. Pass changing values
 as parameters or register writes. Check that compilation counts stay flat

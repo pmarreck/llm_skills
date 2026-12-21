@@ -1,6 +1,8 @@
 ---
 name: writing-roc
 description: Write, test, review or debug Roc language code using the project's actual compiler and platform versions. Provides current syntax for the new Zig-based compiler (Roc 0.1.0), old-compiler traps, wasm32 platform and host recipes, and pure-core/platform-boundary guidance. Use for Roc source or Roc platform work, not merely for invoking an existing Roc executable. For apps on the Joy web framework, also use writing-roc-joy.
+metadata:
+  tags: "writing-roc, skill, Roc, roc-lang, compiler, platforms, WASM"
 ---
 
 # Writing Roc
@@ -25,10 +27,10 @@ binary. The quick-reference example passed unchanged on 0.1.0. For an older
 project, follow its actual dialect and identify the differences before
 changing source.
 
-Read [syntax.md](references/syntax.md) when writing Roc expressions, types,
-numbers, error handling or tests. Read [modules.md](references/modules.md)
+Read [syntax.md](references/syntax.frontmatter.md) when writing Roc expressions, types,
+numbers, error handling or tests. Read [modules.md](references/modules.frontmatter.md)
 for imports, public APIs, platform headers, toolchain pins or dependency
-diagnosis. Read [wasm-platforms.md](references/wasm-platforms.md) when
+diagnosis. Read [wasm-platforms.md](references/wasm-platforms.frontmatter.md) when
 building for `--target=wasm32`, writing a host, calling another wasm module
 from Roc, or when results must match another implementation bit for bit.
 
@@ -68,7 +70,7 @@ an arbitrary C FFI is callable from app code.
 `->` marks a pure function type; `=>` marks an effectful one. Name effectful
 functions with `!`. Every function a platform host provides is effectful, so
 pure code cannot call the host at all; see
-[wasm-platforms.md](references/wasm-platforms.md). Purity does not prove
+[wasm-platforms.md](references/wasm-platforms.frontmatter.md). Purity does not prove
 termination or prevent `crash`, allocation failure or diagnostic
 `dbg`/`expect`. A deterministic algorithm implemented in Roc still needs
 behavioral tests or a separate proof.

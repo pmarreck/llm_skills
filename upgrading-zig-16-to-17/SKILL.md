@@ -1,6 +1,8 @@
 ---
 name: upgrading-zig-16-to-17
 description: Plan, investigate, or perform an explicitly authorized Zig 0.16 to 0.17 migration, including the 0.17.1 patch release, Nix dependency staging, semantic compatibility, and native target qualification. Do not upgrade solely because a newer release exists.
+metadata:
+  tags: "upgrading-zig-16-to-17, skill, Zig, migration, upgrade, 0.16, 0.17"
 ---
 
 # Upgrade Zig 0.16 to 0.17
@@ -20,7 +22,7 @@ claiming a project-specific blocker is resolved. Prefer exactly 0.17.1 for an
 approved 0.17 migration unless the project specifies a different tested target;
 do not substitute a 0.18 development compiler.
 
-Consult [the shared 0.16-to-0.17 migration reference](../writing-zig/references/zig-0.16-to-0.17.md)
+Consult [the shared 0.16-to-0.17 migration reference](../writing-zig/references/zig-0.16-to-0.17.frontmatter.md)
 for the detailed source, build-system, ABI, and semantic changes. Check any
 version-specific example against the actual pinned patch release and its
 standard library; a 0.17.0 observation is not proof of behavior in 0.17.1.

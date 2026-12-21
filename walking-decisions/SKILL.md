@@ -1,6 +1,8 @@
 ---
 name: walking-decisions
 description: Queue a genuine unresolved owner decision for a narration-friendly walking brief, or compile and route a fixed decision edition. Use for the walking-question workflow, not ordinary status reports or already-authorized implementation.
+metadata:
+  tags: "walking-decisions, skill, decisions, tradeoffs, reasoning, review"
 ---
 
 # Walking decisions

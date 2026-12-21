@@ -1,6 +1,8 @@
 ---
 name: multi-implementation-contracts
 description: Maintain interchangeable implementations with shared acceptance tests and separately built consumers that exercise public ABIs. Use for cross-language implementation parity, CLI/ABI drift, or consumers bypassing exported interfaces; not merely because a project contains several languages.
+metadata:
+  tags: "multi-implementation-contracts, skill, parity, testing, contracts, cross-language, conformance, fixtures"
 ---
 
 # Multiple implementations and enforced public contracts
@@ -40,7 +42,7 @@ enough. Additional implementations need an explicit project purpose.
 Use the existing `CANONICAL_IMPL` mechanism. With interchangeable cores,
 identifiers refer to the core/backend, while an explicit build mapping chooses
 its CLI consumer. `zig` may therefore publish a Rust CLI over the Zig library.
-Follow [canonical implementation selection](../cross-platform-project-build-arch/references/canonical-implementations.md)
+Follow [canonical implementation selection](../cross-platform-project-build-arch/references/canonical-implementations.frontmatter.md)
 for defaults, output namespaces, `./build` scope and safe publication. Preserve
 the existing qualified default during a port. This skill does not authorize
 changing the product default or adding another selection file.

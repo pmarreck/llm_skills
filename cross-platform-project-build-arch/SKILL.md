@@ -1,6 +1,8 @@
 ---
 name: cross-platform-project-build-arch
 description: Design or migrate Nix-required cross-platform builds, canonical executable implementations, target-separated outputs and application bundles. Use for nix build integration, CANONICAL_IMPL, build canonize, implementation/platform scope flags, PF/VARIANT layouts and wrong-platform binaries. Not a mandate to restructure a project during unrelated work.
+metadata:
+  tags: "cross-platform-project-build-arch, skill, cross-platform, build, Nix, CLI, packaging, architecture, dependencies"
 ---
 
 # Cross-platform project build architecture
@@ -183,7 +185,7 @@ When designing or migrating the build graph, make deterministic intermediate
 stages content-addressed by default where unchanged output can spare downstream
 work. For example, a compiler edit that leaves generated source identical should
 let consumers reuse their builds. Follow the
-[early cutoff checks](../writing-nix/references/content-addressed-derivations.md#verify-early-cutoff)
+[early cutoff checks](../writing-nix/references/content-addressed-derivations.frontmatter.md#verify-early-cutoff)
 on each affected build route before making the change mandatory. Keep the
 existing route available where support remains unverified.
 
@@ -214,7 +216,7 @@ to install Nix. Preserve portable release products and their runtime checks.
 | `./build-and-run` | Optional alias to `./run`; no independent build logic |
 
 For multiple executable implementations or migration from `build-all`, read
-[canonical implementations](references/canonical-implementations.md). It owns
+[canonical implementations](references/canonical-implementations.frontmatter.md). It owns
 selection-file handling, namespaced outputs, migration steps and acceptance
 tests. Single-implementation projects need no artificial selection machinery.
 `--all` covers declared supported combinations, not an invented full Cartesian
@@ -259,7 +261,7 @@ No source-freshness polling on every normal CLI invocation; use `./build` or
 
 ## Adoption and proof
 
-Read [verification-and-migration](references/verification-and-migration.md)
+Read [verification-and-migration](references/verification-and-migration.frontmatter.md)
 before implementing this layout, migrating existing products or PATH, or
 claiming conformance. Start with a CLI and a bundled GUI pilot before a fleet
 rollout. Keep the approved design separate from implementation/test status.

@@ -33,9 +33,9 @@ local function shell_quote(s)
 end
 
 local references = {
-	"references/traps-and-changes.md",
-	"references/tooling-and-nix.md",
-	"references/cross-language.md",
+	"references/traps-and-changes.frontmatter.md",
+	"references/tooling-and-nix.frontmatter.md",
+	"references/cross-language.frontmatter.md",
 }
 local required = { "SKILL.md", "agents/openai.yaml", "examples/checks.nix" }
 for _, rel in ipairs(references) do required[#required + 1] = rel end

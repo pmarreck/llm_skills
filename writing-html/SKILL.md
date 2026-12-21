@@ -1,6 +1,8 @@
 ---
 name: writing-html
 description: Use when building, changing or reviewing HTML pages and browser apps, including static sites, generated HTML and single-page navigation. Check deep links, browser history, favicons, rich link previews and portable HTML with embedded images. Skip HTML email and embedded fragments without a document or navigation.
+metadata:
+  tags: "writing-html, skill, HTML, frontend, CSS, web, accessibility, metadata, links, navigation"
 ---
 
 # Writing HTML

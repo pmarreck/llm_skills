@@ -1,6 +1,8 @@
 ---
 name: writing-rust
 description: Write, test, review, or debug Rust code. Covers current toolchains, explicit module dependencies, type-driven completeness, allocator selection, ownership at FFI boundaries, and Nix-controlled builds.
+metadata:
+  tags: "writing-rust, skill, Rust, Cargo, modules, dependencies, ownership, concurrency, safety"
 ---
 
 # Writing Rust
@@ -13,7 +15,7 @@ inside the declared Nix environment; they do not replace the project build
 contract.
 
 When stamping build identity, follow the shared
-[build revision rule](../writing-nix/references/build-revisions.md).
+[build revision rule](../writing-nix/references/build-revisions.frontmatter.md).
 
 ## Declare module dependencies up front
 
@@ -22,7 +24,7 @@ cross-module dependencies in the module's leading import block. Call through the
 imported item or module alias. Apply the same rule to inline modules. Use
 rust-analyzer to resolve ambiguous names and method origins. For enforceable
 checks, graph limits and avoiding expensive crate rebuilds, read the
-[module dependencies and recompilation guide](references/module-dependencies.md).
+[module dependencies and recompilation guide](references/module-dependencies.frontmatter.md).
 
 ## Encode completeness in types
 
@@ -76,7 +78,7 @@ the owner, data access boundary and failure behavior first. For new clones and
 shared mutable state, check copied volume/frequency, lock scope/contention and
 consistency; record the reason where the choice is non-obvious. Prefer the
 simplest design that meets those requirements, without speculative frameworks.
-Read [ownership, concurrency and panic traps](references/ownership-and-concurrency.md)
+Read [ownership, concurrency and panic traps](references/ownership-and-concurrency.frontmatter.md)
 when introducing shared state, database access, borrowing workarounds or lint
 policy. These are review triggers, not blanket bans on legitimate Rust tools.
 
@@ -100,7 +102,7 @@ and intact. Cargo features are also the tool when an application needs to
 choose per build how much `unsafe` to lean on. Crates that need
 no `unsafe` declare `#![forbid(unsafe_code)]`; crates that do confine it with a
 crate-level `deny` and module-level `allow`, with a `// SAFETY:` comment on
-every block. Read [unsafe Rust](references/unsafe-code.md) before adding or
+every block. Read [unsafe Rust](references/unsafe-code.frontmatter.md) before adding or
 keeping any `unsafe`, and report each addition to the owner. Its
 `scripts/unsafe-advisory-hook` warns agents when an edit adds `unsafe`.
 
@@ -112,13 +114,13 @@ can stay green while the exported interface becomes unusable.
 ## Performance and verification
 
 Before writing or changing a function handling variable-size inputs, declare
-its [Big-O expectation](../performance-profiling/references/time-and-complexity.md#declaring-cost-before-implementation),
+its [Big-O expectation](../performance-profiling/references/time-and-complexity.frontmatter.md#declaring-cost-before-implementation),
 including cold paths and O(1) access. Use the qualified Rust path, including
 the impl or trait where needed. Enforce growth and fixed-size cost through
 `./big_o` in `./test`. The Rust `big_o` crate can infer models from measurements
 and check bounds. It does not discover or require declarations by itself.
 
-For [allocator comparisons](../performance-profiling/references/memory.md#choosing-an-allocator-or-buffer-pool),
+For [allocator comparisons](../performance-profiling/references/memory.frontmatter.md#choosing-an-allocator-or-buffer-pool),
 start with safe caller-owned buffer reuse and compare with the application's
 current allocator. Identify any custom global allocator before labeling the
 baseline `System`. Keep experiments local to the caller where possible.
@@ -130,7 +132,7 @@ Its methods must avoid unwinding and recursive allocation, including through
 logging or profiling hooks. Verify observable work in optimized builds.
 
 For a hot ASCII predicate on a byte slice, baseline [`bytes.is_ascii()`](https://doc.rust-lang.org/std/primitive.slice.html#method.is_ascii).
-Compare the short-circuiting iterator with a safe [branchless reduction](../performance-profiling/references/simd-and-vectorization.md#branchless-reductions-for-scans)
+Compare the short-circuiting iterator with a safe [branchless reduction](../performance-profiling/references/simd-and-vectorization.frontmatter.md#branchless-reductions-for-scans)
 on the same inputs and target features.
 
 ```rust
@@ -178,7 +180,7 @@ Each project uses one libc for all of its Linux builds. Static musl is the
 default; dynamic glibc is for programs that must load host GPU, display or
 audio libraries (GUI and GPU applications). Neither may depend on a Nix
 store path. The policy and its blocking gate live in
-[writing-nix's runtime-independence gate](../writing-nix/references/consuming-build-outputs.md).
+[writing-nix's runtime-independence gate](../writing-nix/references/consuming-build-outputs.frontmatter.md).
 The musl items below were verified with rustc 1.97.0:
 
 - **Static musl:** build with `pkgs.pkgsStatic.rustPlatform.buildRustPackage`,
@@ -221,7 +223,7 @@ The musl items below were verified with rustc 1.97.0:
 ## Dependency and toolchain policy
 
 Rust 1.100.0 was released on 2026-11-12. When assessing that upgrade, read
-[the 1.100 upgrade reference](references/rust-1.100.md) for inference and Cargo
+[the 1.100 upgrade reference](references/rust-1.100.frontmatter.md) for inference and Cargo
 layout changes. This records a verified release, not a requirement to use the
 newest compiler. Check the current official release notes again for later work.
 
@@ -233,7 +235,7 @@ check native and cross-build routes for separate older compiler selections.
 
 Before adding or changing a dependency, follow
 [`writing-nix`](../writing-nix/SKILL.md) and its
-[dependency-portability reference](../writing-nix/references/dependency-portability.md).
+[dependency-portability reference](../writing-nix/references/dependency-portability.frontmatter.md).
 That reference defines the Rust/Cargo and Nix source model, lock/vendor hashes,
 private sources, source staging and clean-build proof. Never commit absolute
 machine paths, local file URLs, undeclared sibling checkouts, or an implicit
