@@ -14,7 +14,7 @@ and generated source, not only to libraries linked into the final executable.
 | Dependency | Portable declaration |
 |---|---|
 | Source in the same repository | Relative path that remains inside the exported source closure; include all required tracked files in source filters |
-| Separate Rust repository | Cargo Git dependency pinned to a commit and locked/vendored by Nix, or pinned Nix source staged inside the Cargo build tree |
+| Separate Rust repository | Cargo Git dependency pinned to a commit (`rev`) and locked/vendored by Nix (`cargoLock.outputHashes`); never an untracked Nix-staged `path` dependency |
 | Separate Zig package | Commit-addressed URL plus Zig package hash, with its transitive cache prefetched by Nix, or pinned Nix source staged for a relative ZON path |
 | Separate repository exposing useful Nix outputs | Locked flake input; consume the appropriate output for the target or its declared source as required |
 | Separate repository needed only as source | Locked flake input with `flake = false`, or a fixed-output Nix fetcher with revision and content hash |
@@ -71,11 +71,15 @@ offline vendoring, package compilation and checks. Keep mutable build caches
 elsewhere; never write through a symlink into the Nix store. Include any required
 subdirectories, generated manifests and transitive source, not just one file.
 
-A committed language manifest may then refer to that stable build-relative path.
-Because the directory may be absent from Git, document its exact manifest/path,
-pinned input and staging operation in the project's dependency policy. Use the
-hook's narrow supported exception schema when deployed; a comment or broad
-ignore is not evidence that staging works. Require a clean Nix build to prove it.
+A committed `build.zig.zon` manifest may then refer to that stable
+build-relative path. Because the directory may be absent from Git, document its
+exact manifest/path, pinned input and staging operation in the project's
+dependency policy. Use the hook's narrow supported exception schema when
+deployed; a comment or broad ignore is not evidence that staging works. Do not
+use Nix-staged relative `path` dependencies in `Cargo.toml`: external Cargo
+consumers fetch the Git tree directly without running `flake.nix`, so the global
+pre-commit gate blocks `nixStaging` exemptions for `Cargo.toml`. Require a clean
+Nix build to prove it.
 
 DevShell conveniences may mirror the layout for editor tooling, but shellHook
 symlinks are not the build implementation. CI must succeed without entering
@@ -100,10 +104,13 @@ an interactive shell or relying on a neighboring checkout.
 - Use actual Cargo TOML parsing for checks. A `[lib] path = "src/lib.rs"` entry
   is not a dependency declaration. Comments and documentation strings are not
   dependencies either. Cargo supports several equivalent table forms.
-- When Nix stages a path dependency, preserve the expected package/subdirectory
-  layout before Cargo resolves or vendors it. If changing Git dependencies to
-  paths changes the lockfile graph, make that transformation explicit and
-  reproducible. Do not let an unlocked build silently repair the graph.
+- Reserve `path = "..."` in `Cargo.toml` strictly for tracked intra-repository
+  workspace members whose target `Cargo.toml` is committed in Git. External
+  crates in separate repositories must use pinned `git` + `rev` (or registry)
+  dependencies in `Cargo.toml` and `Cargo.lock` so both downstream Cargo
+  consumers and Nix `importCargoLock` (`cargoLock.outputHashes`) resolve the
+  same graph without requiring `flake.nix` to synthesize untracked `deps/...`
+  directories.
 - Use locked/offline resolution during ordinary sandbox builds after declared
   fetches complete. Updating pins is an intentional source change, not a
   network fetch performed by a test or compiler invocation.

@@ -239,8 +239,16 @@ Before adding or changing a dependency, follow
 That reference defines the Rust/Cargo and Nix source model, lock/vendor hashes,
 private sources, source staging and clean-build proof. Never commit absolute
 machine paths, local file URLs, undeclared sibling checkouts, or an implicit
-host Cargo cache dependency. Verify a clean, source-bounded `nix build`; a warm
-local target directory or devShell-only build does not prove CI portability.
+host Cargo cache dependency. In `Cargo.toml`, reserve `path = "..."` strictly
+for tracked intra-repository workspace members whose target `Cargo.toml` is
+committed in Git. External Rust crates in separate repositories must be declared
+with pinned `git` + `rev` (or registry) dependencies in `Cargo.toml` and
+`Cargo.lock` (with `cargoLock.outputHashes` in Nix), never as untracked
+relative paths such as `deps/...` synthesized by `flake.nix`; Nix-staged Cargo
+paths pass only the repo's own flake build while breaking every external Cargo
+consumer and plain checkout, and are hard-blocked by the global pre-commit gate.
+Verify a clean, source-bounded `nix build`; a warm local target directory or
+devShell-only build does not prove CI portability.
 
 When a repeated Rust-specific mistake exposes a gap, make a small evidence-based
 update to this skill with the Rust version and a minimal reproduction. Do not
